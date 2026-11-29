@@ -81,8 +81,7 @@ func readDefines(fsys fs.FS, dir string) ([]rawDefine, error) {
 // 진단이다 (Resolve와 같은 자리 · 같은 문장).
 //
 // 에러를 돌려주는 것은 프로젝트의 정의 파일을 읽지 못한 경우(I/O)뿐이다 — 테마 파일을 읽지 못한 것은
-// 테마 로드 에러와 같이 진단이다. 진단에 에러가 있어도 어휘는 nil이 아니다 —
-// 정의가 된 것만 담는다.
+// 테마 로드 에러와 같이 진단이다. 진단에 에러가 있어도 어휘는 nil이 아니다 — 정의가 된 것만 담는다.
 func LoadComponents(fsys fs.FS, themeName string) (*soml.Components, soml.Diagnostics, error) {
 	if themeName == "" {
 		themeName = DefaultTheme
@@ -90,11 +89,7 @@ func LoadComponents(fsys fs.FS, themeName string) (*soml.Components, soml.Diagno
 	empty, _ := soml.NewComponents()
 	chain, err := readComponentChain(fsys, themeName)
 	if err != nil {
-		var fe *themeFileError
-		if errors.As(err, &fe) {
-			return empty, soml.Diagnostics{fe.diagnostic()}, nil
-		}
-		return empty, soml.Diagnostics{soml.Errorf(ConfigFile, soml.Span{}, "%s", err)}, nil
+		return empty, soml.Diagnostics{themeLoadDiagnostic(err)}, nil
 	}
 	project, err := readDefines(fsys, componentDir)
 	if err != nil {
@@ -145,7 +140,6 @@ type componentOwner struct {
 
 // parsedDefine은 테마 정의 파일 하나를 파싱한 결과다.
 type parsedDefine struct {
-	def    *soml.Component
 	diags  soml.Diagnostics
 	theme  string
 	file   string // 테마 루트 기준 경로
@@ -168,7 +162,7 @@ func themeComponents(chain []rawTheme) ([]*soml.Component, map[string]componentO
 		for _, file := range raw.defines {
 			def, diags := soml.ParseComponent(file.file, file.src)
 			p := &parsedDefine{
-				def: def, diags: diags, theme: raw.manifest.Name, origin: raw.origin,
+				diags: diags, theme: raw.manifest.Name, origin: raw.origin,
 				file: strings.TrimPrefix(file.file, raw.dir+"/"),
 			}
 			all = append(all, p)
