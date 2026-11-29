@@ -352,8 +352,8 @@ variant, because it cuts the PPTX theme reference.
 | Section | Keys |
 |---|---|
 | `text.roles[]` | `name` `font` `size` `weight` `lineHeight` `color` `align` `tracking` `case` |
-| `text.componentDefaults[]` | `tag` **or** `layout` + `slot`; then `size` `weight` `color` `tracking` `case` |
-| `text.variants[]` | `name` `size` `weight` `color` `tracking` `case` |
+| `text.componentDefaults[]` | `tag` **or** `layout` + `slot`; then `size` `weight` `color` `tracking` `case` `font` `lineHeight` |
+| `text.variants[]` | `name` `size` `weight` `color` `tracking` `case` `font` `lineHeight` |
 | `text.mark` | `highlight` |
 | `shape.default` | `fill` `border` `radius` |
 | `shape.variants[]` | `name` `fill` `border` `radius` `shadow` |
@@ -366,8 +366,13 @@ variant, because it cuts the PPTX theme reference.
 | `connector.default` | `line` `start` `end` |
 | `connector.variants[]` | `name` `line` `start` `end` |
 
-Font and line height belong to roles only; a variant or default that wants another face uses
-another role on the author's side. Shadow is a shape *variant* property, not a default. There are
+A variant or default may change the face (`font`, a font token name of this theme) and the line
+height without changing the role: `{ "name": "kicker", "font": "mono", … }` gives a monospaced
+kicker that still sits on its role's size and weight, and
+`{ "layout": "stat", "slot": "value", "font": "heading", … }` sets every stat value in the heading
+face with no `role` on the slide. The font stays a token reference in both outputs (a CSS variable on
+the web; the theme font in PowerPoint, or the token's literal typeface for a font without a
+`scheme` slot such as `mono`). Shadow is a shape *variant* property, not a default. There are
 no table variants in the file: `variant="striped"` is built into the language and paints
 `table.stripe` on every other body row (an empty `stripe` makes it do nothing).
 
@@ -377,6 +382,10 @@ no table variants in the file: `variant="striped"` is built into the language an
   `justify`). `weight` is a CSS integer weight; the PPTX turns weights ≥ 600 into bold and below
   into regular — so 500 is medium on the web and regular in PowerPoint. Use 400, 600, 700.
   `font`/`color` are token names (no functions).
+- **Font and line height in variants and defaults**: `font` must name a font token of this
+  theme (including one a child theme adds) — an unknown name is a load error at that key listing
+  the theme's font names; `lineHeight` is a multiplier > 0, like a role's. Precedence is
+  role < tag default < slot default < variant (authors have no font or line-height attribute).
 - **Typography**: `tracking` is letter spacing as a multiple of the font size (−0.1 to 0.5);
   `case` is `upper`, or `none` to turn an inherited `upper` off. Upper case is display-only: the
   text stays as written, so editing in PowerPoint shows the original case.

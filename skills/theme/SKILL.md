@@ -137,8 +137,9 @@ Every key, value grammar, and error: `references/package.md`. Shortest useful ve
   slide uses that variant, and so is any out-of-range value (`rgb` with `#`, a `weight` past
   1000, an unknown `shadow` name). Unknown keys are errors in `theme.json`, `tokens.json` and
   `components.json` alike; any key starting with `$comment` (`$comment-accent`, …) is a
-  comment, anywhere. Text variants and defaults set size, weight, colour, `tracking`, and `case` — not
-  font or line height (those belong to roles). `tracking`/`case` are how kickers get tracked
+  comment, anywhere. Text variants and defaults set size, weight, colour, `tracking`, `case`, `font` (a
+  font token name of this theme — `mono` for a monospaced kicker, `heading` for a stat value) and
+  `lineHeight`; the element keeps its role, only those fields change. `tracking`/`case` are how kickers get tracked
   upper case (authors have no attribute for them); `text.mark.highlight` is the `<mark>` colour;
   `connector` holds the default line and end markers plus variants; shape fills may be
   `pattern(…)` hatches.
