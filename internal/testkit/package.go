@@ -91,7 +91,12 @@ func (f Fixture) AssertPackage(t testing.TB, result *pipeline.Result) {
 			t.Errorf("web output %s differs from the input bytes — the engine altered the image", asset.Key)
 		}
 		part := fmt.Sprintf("ppt/media/image%d%s", i+1, asset.Format.Ext())
-		if !media[part] {
+		if asset.Format == soml.FormatSVG && !untintedUse(result.Deck, asset.Key) {
+			// 칠한 쓰임뿐인 SVG는 원본 파트가 없다 — 칠한 그림은 대체 PNG만 가리킨다.
+			if media[part] {
+				t.Errorf("SVG %s is only used tinted, but its source part %s is in the package", asset.Key, part)
+			}
+		} else if !media[part] {
 			t.Errorf("media part %s(%s) is missing", part, asset.Key)
 		} else if !bytes.Equal(parts[part], want) {
 			t.Errorf("%s differs from the bytes of %s — the engine altered the image", part, asset.Key)
@@ -273,4 +278,30 @@ func fixtureAssetBytes(dir string, asset soml.Asset) ([]byte, error) {
 		return asset.Bytes, nil
 	}
 	return os.ReadFile(filepath.Join(dir, filepath.FromSlash(asset.Key)))
+}
+
+// untintedUse는 덱의 그림 중 칠하지 않은 것이 key를 가리키는지다.
+func untintedUse(deck *soml.Deck, key string) bool {
+	var walk func(nodes []soml.Node) bool
+	walk = func(nodes []soml.Node) bool {
+		for _, node := range nodes {
+			elem, ok := node.(*soml.Element)
+			if !ok {
+				continue
+			}
+			if style := elem.ImageStyle(); style != nil && style.Src == key && style.Tint == nil {
+				return true
+			}
+			if walk(elem.Children) {
+				return true
+			}
+		}
+		return false
+	}
+	for _, slide := range deck.Slides {
+		if walk(slide.Content) {
+			return true
+		}
+	}
+	return false
 }

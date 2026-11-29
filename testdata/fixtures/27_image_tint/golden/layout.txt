@@ -1,0 +1,20 @@
+# slide 1 light
+textbox "h2 s0.0"
+  ¶ start | "Customer logos"{heading 27pt b fg}
+pic "image s0.1.0" alt="Logo as committed"
+pic "image s0.1.1" alt="Logo in fg" tint=fg
+pic "image s0.1.2" alt="Logo in accent1" tint=accent1
+pic "image s0.2.0" alt="Bolt in fg" tint=fg
+pic "image s0.2.1" alt="Bolt in faded accent2" tint=accent2
+pic "image s0.2.2" alt="Cropped logo with a frame" tint=accent3
+# slide 2 dark
+colors inverse
+textbox "h2 s1.0"
+  ¶ start | "Customer logos, inverted"{heading 27pt b fg}
+pic "image s1.1.0" alt="Logo in fg" tint=fg
+pic "image s1.1.1" alt="Bolt in fg" tint=fg
+pic "image s1.1.2" alt="Logo in accent1" tint=accent1
+# slide 3 no-alpha
+textbox "h2 s2.0"
+  ¶ start | "No alpha channel"{heading 27pt b fg}
+pic "image s2.1" alt="Badge painted as a rectangle" tint=fg
