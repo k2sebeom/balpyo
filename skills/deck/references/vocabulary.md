@@ -5,6 +5,10 @@ from these tables is a build error, not a fallback, and the error lists what *is
 position. When something here disagrees with the binary, the binary is right. Per-element
 behaviour and snippets are in `elements.md`; how values are decided is in `appearance.md`.
 
+The one extension is **structural components**: tags the deck's theme (or the project's
+`components/*.slide`) defines, such as `<step>`. They are legal only under a theme that defines
+them; `balpyo theme info <theme>` lists the theme's with their parameters (see SKILL.md §2).
+
 ## File
 
 One file is one slide: exactly one root `<slide>`. Comments (`<!-- … -->`) are allowed

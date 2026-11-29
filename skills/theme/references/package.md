@@ -9,6 +9,7 @@ are in `builtin-themes.md`.
 | `tokens.json` | **the names of values** — what `accent1`, `md`, `heading` are, plus the motion rhythm |
 | `components.json` | **appearance of roles and variants** — how big `role="body"` is, what colour a code keyword gets |
 | `layouts/*.css` | **placement** — where a layout puts its children |
+| `components/*.slide` | optional **structural components** — new tags decks can write, each expanding into ordinary markup (below) |
 | `README.md` | optional, not loaded — the theme's usage guide for deck authors, printed verbatim by `balpyo theme info` |
 | `assets/` | optional pictures the theme owns — background images and the logo (PNG/JPEG), plus pictures slides use via `theme:` (PNG/JPEG/SVG) |
 
@@ -476,6 +477,77 @@ Rules:
 - The stage keeps its 64px padding in every layout except where the theme changes it
   (`image-full` uses `padding: 0` for a full bleed).
 
+## `components/*.slide` — structural components
+
+A theme can give decks **new tags**. Each `.slide` file directly under the theme's `components/`
+holds one definition; a deck then writes `<step icon="check" label="Write">…</step>` and the
+build expands it, before measuring, into the ordinary vocabulary it was defined with. The
+expanded tree is plain shapes, pictures and text, so both targets draw it like any other markup
+(editable in PowerPoint) and nothing downstream knows it was a component. Files starting with
+`_` and subdirectories are ignored.
+
+```html
+<!-- components/step.slide -->
+<define name="step" params="icon label note?">
+  <col gap="sm" grow="1">
+    <stack w="84" h="84">
+      <shape type="rounded-rect" variant="icon-tile" w="84" h="84"/>
+      <image src="theme:icons/{icon}.png" w="48" at="center" alt="{label}"/>
+    </stack>
+    <text variant="step-label">{label}</text>
+    <text color="muted"><slot/></text>
+    <text role="caption" color="{note}">…</text>
+  </col>
+</define>
+```
+
+| Piece | Rule |
+|---|---|
+| `<define name>` | the tag decks write: lowercase letters, digits and single hyphens, starting with a letter; not a built-in tag name. One definition per file, one name per theme |
+| `params` | space-separated parameter names, same grammar. A trailing `?` makes one optional. A parameter may not be named like a placement attribute (`grow`, `slot`, `enter`, …). Omit the attribute entirely when there are none (`params=""` is an error) |
+| body | **exactly one** root element — any element a slide may hold except `<note>` and `<connector>` (wrap several in `<col>` or `<row>`). The body is checked against the same closed vocabulary as a slide, so an invalid body is an error in the definition file, not in every deck |
+| `{name}` | substitutes a parameter into any attribute value or text. An unknown `{name}` is an error that lists the declared params; a declared parameter never used is a warning. Substitution happens once: a `{…}` inside the passed value stays literal |
+| omitted optional | substitutes `""` — except that an attribute whose **whole value** is one omitted parameter is dropped, so `color="{note}"` without `note` keeps the theme's default instead of an empty colour |
+| `<slot/>` | at most one — where the use site's children go. With a slot the tag takes children, and they follow the grammar of the element holding the slot (`<text><slot/></text>` takes inline text; `<row><slot/></row>` takes elements and other components, as in `<steps><step/>…</steps>`). Without one the tag is empty (`<marker …/>`). `<slot/>` cannot be the body itself |
+| placement | the use site's placement attributes (`grow` `shrink` `basis` `span` `self` `order` `at` `x` `y` `style` `slot` `enter`, as far as the root accepts them) go to the body's root and win over the root's own — where a component sits is decided where it is used |
+
+Rules that follow from the design:
+
+- **Colour only through tokens and variants.** A definition is markup, so a literal `#RRGGBB`
+  opts its shapes out of the design system just as it would in a slide. Give each part a
+  `variant` (`icon-tile`, `step-label`, `marker`) and define those variants in this theme's
+  `components.json`; a child theme can then recolour the component without redefining it.
+- **Variations are a parameter inside a variant name, not a conditional.** Definitions have no
+  `if` or loops. For a timeline whose labels alternate above and below, take a parameter and
+  splice it into the variant: `<shape variant="milestone-{side}" …>` with `side="above"` /
+  `side="below"` at the use site, and define `milestone-above` and `milestone-below`. Repetition
+  is the use site writing several children (three `<step>`s inside `<steps>`).
+- **A definition cannot use another component** — expansion is one layer, so there are no cycles.
+  `<steps>` and `<step>` are two independent definitions that meet at the use site.
+- **`<image>` cannot sit inside `<shape>`.** For a picture on a tile, overlap them in a `<stack>`
+  as above. Theme pictures are `theme:<path under assets/>`, so a component can ship its icons.
+- **No fallback.** A deck that writes `<step>` builds only with a theme that defines `step`;
+  under any other theme the build stops with
+  `<step> is a component that theme "minimal" does not define (defined by: acme)`. Changing a
+  component's name or parameters breaks every deck that uses it — treat them as public API and
+  list each component in the README with what it is for.
+- **`extends` replaces by name.** A child inherits all of the parent's components; a definition
+  with the same `name` replaces the parent's **whole** definition (file name irrelevant). Keep
+  the parameters the same when replacing, or the parent's decks break under the child.
+- A **project** can define its own components in the project's `components/*.slide`; they may
+  not reuse a name the theme defines (an error — extend the theme instead).
+
+`balpyo theme info <name>` lists the components a theme provides, inherited ones included:
+
+```text
+component step params=icon,label,note? slot=yes from=acme file=components/step.slide
+```
+
+A broken definition stops every build that uses the theme — a project theme's at the definition
+file's line and column, an installed or built-in theme's on `balpyo.json`, naming the theme and
+its file. `balpyo theme install` prints an installed theme's definition diagnostics, warnings
+included, since deck authors cannot fix them.
+
 ## `extends` — the merge rule
 
 **Name matches → the child wins; new names append after the parent's order.** Parent order is
@@ -487,6 +559,7 @@ the list in an unknown-`variant` warning).
 | **name** | colour/font/space/radius/shadow tokens, text roles, tag and slot defaults, variants, code tokens (`class`), chrome declarations (`kind`) | that **whole entry** is the child's — none of the parent's other fields survive |
 | **whole** | `tokens.json`'s `motion` | the child's object replaces the parent's entirely |
 | **field** | the unnamed sections — `shape.default`, `connector.default`, table `cell`/`header`/`stripe`, `code.tabSize`, `text.mark` | only the written fields change; the rest is inherited (`""` and `0` mean "unset") |
+| **name** | structural components (`<define name>` in `components/*.slide`) | the child's definition replaces the parent's whole definition, whatever the file is called |
 | **file** | `layouts/<name>.css`, `layouts/<name>.slots.css`, `assets/<path>` | that **one file** is the child's; files not present stay the parent's |
 | **list** | `theme.json`'s `layouts` and `backgrounds` | if written it wins (`layouts` must then match the merged file set again); if omitted the parent's list is inherited |
 

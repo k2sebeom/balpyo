@@ -155,7 +155,7 @@ Comparing themes: `balpyo preview --theme ink --gallery preview-ink`.
 |---|---|
 | `theme install <github.com/owner/repo[/sub/path][@ref] \| path> [name...] [--force]` | install themes into `~/.balpyo/themes/` (`$BALPYO_HOME/themes/`); with names, only those plus their same-source `extends` parents |
 | `theme list [--project .]` | built-in, installed (with source and commit), and project themes; flags name collisions |
-| `theme info <name> [--project .]` | where the theme comes from, its parent (`extends acme — see: balpyo theme info acme`), then its `README.md` |
+| `theme info <name> [--project .]` | where the theme comes from, its parent (`extends acme — see: balpyo theme info acme`), its components (one `component <name> params=<a,b?> slot=<yes\|no> from=<theme> file=<path>` line each, sorted by name, inherited included — or `this theme has no components`), then a blank line and its `README.md` verbatim |
 | `theme update [name...]` | re-fetch / re-copy from the recorded source |
 | `theme remove <name...>` | remove (refuses while another installed theme extends it) |
 
