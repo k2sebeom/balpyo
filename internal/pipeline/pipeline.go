@@ -145,6 +145,14 @@ func LoadDeck(opts Options) (*soml.Deck, soml.Diagnostics, error) {
 	if len(files) == 0 {
 		return nil, nil, fmt.Errorf("no slides: %s/ needs %s files", cfg.SlidesDir, soml.Ext)
 	}
+	// 컴포넌트 어휘는 **파싱 전에** 정한다 — 파서가 그 어휘로 사용처를 판정한다 (`<step>`이 태그인지,
+	// 그 자리에 놓일 수 있는지). 테마는 플래그를 반영한 cfg.Theme이고 fsys는 Resolve와 같은 것이라,
+	// 어휘의 테마와 외관의 테마가 갈릴 수 없다. 어휘 진단(정의 파일의 오타 · 이름 겹침)은 슬라이드
+	// 진단과 함께 쌓여 아래에서 한 번에 판정된다.
+	comps, diags, err := core.LoadComponents(fsys, cfg.Theme)
+	if err != nil {
+		return nil, nil, err
+	}
 
 	deck := &soml.Deck{
 		Title:  cfg.Title,
@@ -160,14 +168,13 @@ func LoadDeck(opts Options) (*soml.Deck, soml.Diagnostics, error) {
 		Chrome: soml.DeckChrome{Footer: cfg.Footer, PageNumber: cfg.PageNumber},
 		Slides: make([]*soml.Slide, 0, len(files)),
 	}
-	var diags soml.Diagnostics
 	for _, file := range files {
 		source := path.Join(cfg.SlidesDir, file.Path)
 		src, err := os.ReadFile(filepath.Join(projectDir, filepath.FromSlash(source)))
 		if err != nil {
 			return nil, nil, fmt.Errorf("cannot read %s: %w", source, err)
 		}
-		doc, fileDiags := soml.Parse(source, string(src))
+		doc, fileDiags := soml.ParseWith(source, string(src), comps)
 		diags = append(diags, fileDiags...)
 		// `<slide skip>`은 파일을 남기되 덱에서 뺀다. Index를 남은 슬라이드로
 		// 다시 세기 때문에 이 판단이 렌더러보다 앞에 있어야 한다 — 렌더러가 건너뛰면
@@ -197,8 +204,10 @@ func LoadDeck(opts Options) (*soml.Deck, soml.Diagnostics, error) {
 			Transition:     soml.SlideTransition(doc.Transition),
 			TransitionSpan: doc.TransitionSpan,
 			Notes:          doc.Notes,
-			Content:        doc.Content,
-			Tokens:         doc.Tokens,
+			// 컴포넌트는 여기서 기존 어휘로 펼친다 — 값 층 · 측정 · 렌더러는 컴포넌트를 모른다. 펼친
+			// 노드의 구간은 정의와 사용처를 기억하므로 아래 층의 진단도 두 자리를 함께 말한다.
+			Content: soml.Expand(source, doc.Content, comps),
+			Tokens:  doc.Tokens,
 		})
 	}
 
