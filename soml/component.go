@@ -497,3 +497,18 @@ func spaceWords(s string) []spaceWord {
 	}
 	return words
 }
+
+// deferFlow는 인라인 흐름의 공백 정규화를 **펼칠 때로 미루는** 요소인지다 — 정의 파일 안의 모든
+// 흐름과, 인라인 흐름을 받는 컴포넌트 사용처의 자식이다.
+//
+// 펼친 흐름은 정의의 글자와 사용처의 자식이 이어진 하나다 (`<p>{label}: <slot/> (end)</p>`). 양쪽을
+// 따로 정규화하면 이음매의 한 칸이 경계로 잘려 사라지고, 빈 문자열로 치환된 인자의 앞뒤 공백도
+// 남는다. 접기(공백 런 → 한 칸)는 여기서도 하고, 양 끝 자르기만 Expand가 펼친 흐름 전체에 한 번
+// 한다 — 저자가 펼친 마크업을 직접 썼을 때 파서가 낼 결과와 같아진다.
+func (p *parser) deferFlow(name string) bool {
+	if p.root == DefineElement {
+		return true
+	}
+	_, ok := p.comps.Lookup(name)
+	return ok
+}

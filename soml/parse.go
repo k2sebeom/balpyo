@@ -926,6 +926,9 @@ func (p *parser) closeElement(elem *Element) {
 		if KindOf(elem.Name) == KindInline {
 			return
 		}
+		if p.deferFlow(elem.Name) {
+			return
+		}
 		elem.Children = trimEdgeSpace(elem.Children)
 	case modelPre:
 		elem.Children = trimPreEdges(elem.Children)
