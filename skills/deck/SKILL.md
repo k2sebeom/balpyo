@@ -155,12 +155,12 @@ before the first blank line) also list the theme's **structural components** —
 line each, sorted by name, inherited ones included:
 
 ```text
-component step params=icon,label,note? slot=yes from=acme file=components/step.slide
+component step params=icon,label,note?,tone? slot=yes from=acme file=components/step.slide
 component steps params= slot=yes from=acme file=components/steps.slide
 ```
 
 `params=` are the attributes the tag takes, in order (a trailing `?` means optional — leave it
-out and the theme's default applies); `slot=yes` means it takes children (`<step …>…</step>`),
+out and the component does without it); `slot=yes` means it takes children (`<step …>…</step>`),
 `slot=no` that it is an empty tag (`<marker …/>`); `from=` is the theme in the `extends` chain
 that defines it. When the theme provides a component for what a slide needs, write the
 component instead of hand-assembling the same thing from `<row>`, `<shape>` and `<image>`:
@@ -171,7 +171,7 @@ the theme owns its icon tile, colours and spacing, and a theme swap re-draws it.
   <h2>How a deck ships</h2>
   <steps>
     <step icon="check" label="Write">Author slides in <strong>SOML</strong></step>
-    <step icon="arrow" label="Measure" grow="2">The browser lays them out</step>
+    <step icon="arrow" label="Measure" note="under a second" grow="2">The browser lays them out</step>
   </steps>
 </slide>
 ```

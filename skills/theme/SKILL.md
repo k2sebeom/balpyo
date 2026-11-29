@@ -146,14 +146,15 @@ Every key, value grammar, and error: `references/package.md`. Shortest useful ve
   `<step icon="check" label="Write">…</step>` instead of a hand-built `<row>`/`<shape>` recipe:
 
   ```html
-  <define name="step" params="icon label note?">   <!-- the tag; a trailing ? = optional -->
+  <define name="step" params="icon label note? tone?">  <!-- the tag; a trailing ? = optional -->
     <col gap="sm" grow="1">                          <!-- exactly one root element -->
       <stack w="84" h="84">                          <!-- <image> can't go inside <shape>: overlap them -->
         <shape type="rounded-rect" variant="icon-tile" w="84" h="84"/>
         <image src="theme:icons/{icon}.png" w="48" at="center" alt="{label}"/>
       </stack>
-      <text variant="step-label">{label}</text>   <!-- {name} substitutes into attributes and text -->
+      <text variant="step-label" color="{tone}">{label}</text>  <!-- {name} substitutes into attributes and text -->
       <text color="muted"><slot/></text>          <!-- at most one: where the use site's children go -->
+      <text role="caption">{note}</text>
     </col>
   </define>
   ```
@@ -161,7 +162,7 @@ Every key, value grammar, and error: `references/package.md`. Shortest useful ve
   Placement attributes written at the use site (`grow`, `slot`, `enter`, `at`, …) go to the
   root and win over its own, so a parameter may not be called `grow` or `slot`. An omitted
   optional parameter becomes `""`, and an attribute that was nothing but that placeholder is
-  dropped (`color="{note}"` → the theme default). **Colour only through tokens and variants** —
+  dropped (`color="{tone}"` without `tone` → the variant's colour; `tone` takes a colour token). **Colour only through tokens and variants** —
   give each part a `variant` defined in this theme's `components.json`, never a `#RRGGBB`.
   There are no conditionals: a variation such as labels alternating above and below is a
   parameter inside a variant name (`variant="milestone-{side}"` with `milestone-above` and

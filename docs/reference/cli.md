@@ -649,7 +649,7 @@ $ balpyo theme info acme-dark
 acme-dark — installed theme (/home/me/.balpyo/themes/acme-dark)
 extends acme — see: balpyo theme info acme
 component milestone params=year slot=yes from=acme-dark file=components/milestone.slide
-component step params=icon,label,note? slot=yes from=acme file=components/step.slide
+component step params=icon,label,note?,tone? slot=yes from=acme file=components/step.slide
 component steps params= slot=yes from=acme file=components/steps.slide
 
 # acme-dark

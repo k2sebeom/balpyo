@@ -488,15 +488,15 @@ expanded tree is plain shapes, pictures and text, so both targets draw it like a
 
 ```html
 <!-- components/step.slide -->
-<define name="step" params="icon label note?">
+<define name="step" params="icon label note? tone?">
   <col gap="sm" grow="1">
     <stack w="84" h="84">
       <shape type="rounded-rect" variant="icon-tile" w="84" h="84"/>
       <image src="theme:icons/{icon}.png" w="48" at="center" alt="{label}"/>
     </stack>
-    <text variant="step-label">{label}</text>
+    <text variant="step-label" color="{tone}">{label}</text>
     <text color="muted"><slot/></text>
-    <text role="caption" color="{note}">…</text>
+    <text role="caption">{note}</text>
   </col>
 </define>
 ```
@@ -507,7 +507,7 @@ expanded tree is plain shapes, pictures and text, so both targets draw it like a
 | `params` | space-separated parameter names, same grammar. A trailing `?` makes one optional. A parameter may not be named like a placement attribute (`grow`, `slot`, `enter`, …). Omit the attribute entirely when there are none (`params=""` is an error) |
 | body | **exactly one** root element — any element a slide may hold except `<note>` and `<connector>` (wrap several in `<col>` or `<row>`). The body is checked against the same closed vocabulary as a slide, so an invalid body is an error in the definition file, not in every deck |
 | `{name}` | substitutes a parameter into any attribute value or text. An unknown `{name}` is an error that lists the declared params; a declared parameter never used is a warning. Substitution happens once: a `{…}` inside the passed value stays literal |
-| omitted optional | substitutes `""` — except that an attribute whose **whole value** is one omitted parameter is dropped, so `color="{note}"` without `note` keeps the theme's default instead of an empty colour |
+| omitted optional | substitutes `""` — except that an attribute whose **whole value** is one omitted parameter is dropped, so `color="{tone}"` without `tone` keeps the `step-label` variant's colour instead of an empty one (`tone` takes a colour token such as `accent2`). Inside text an omitted parameter is just empty: without `note` the caption has no text |
 | `<slot/>` | at most one — where the use site's children go. With a slot the tag takes children, and they follow the grammar of the element holding the slot (`<text><slot/></text>` takes inline text; `<row><slot/></row>` takes elements and other components, as in `<steps><step/>…</steps>`). Without one the tag is empty (`<marker …/>`). `<slot/>` cannot be the body itself |
 | placement | the use site's placement attributes (`grow` `shrink` `basis` `span` `self` `order` `at` `x` `y` `style` `slot` `enter`, as far as the root accepts them) go to the body's root and win over the root's own — where a component sits is decided where it is used |
 
@@ -540,7 +540,7 @@ Rules that follow from the design:
 `balpyo theme info <name>` lists the components a theme provides, inherited ones included:
 
 ```text
-component step params=icon,label,note? slot=yes from=acme file=components/step.slide
+component step params=icon,label,note?,tone? slot=yes from=acme file=components/step.slide
 ```
 
 A broken definition stops every build that uses the theme — a project theme's at the definition
