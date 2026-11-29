@@ -111,8 +111,10 @@ Every key, value grammar, and error: `references/package.md`. Shortest useful ve
   and deck authors (and the `deck` skill) read it before writing slides. It holds the **intent**
   that the other files can't: the voice of the theme, which decks it suits (and which it doesn't,
   with the theme to use instead), layout traits an author must know (e.g. "covers sit bottom
-  left"), what each variant is *for*, how to split the accents, and, for every picture under
-  `assets/`, its `theme:` path and what to use it for. Write uses, not values. When extending,
+  left"), what each variant is *for*, how to split the accents, for every picture under
+  `assets/` its `theme:` path and what to use it for, and — if the theme has `components/` —
+  a `## Components` section with each component's tag, parameters, what it is for and a short
+  usage sample. Write uses, not values. When extending,
   cover only what you changed and point at the parent. The file name is exactly `README.md`.
   The built-in themes' READMEs are the model (`balpyo theme info minimal`); `package.md` has an
   example.
@@ -169,8 +171,10 @@ Every key, value grammar, and error: `references/package.md`. Shortest useful ve
   `milestone-below` defined). A definition cannot use another component. With `extends`, a
   child inherits the parent's components and a same-named `<define>` replaces the parent's
   whole definition. **There is no fallback**: a deck using `<step>` fails on every theme that
-  does not define it — so names and parameters are public API; list each component in the
-  README with what it is for. Full rules: `references/package.md`.
+  does not define it — so names and parameters are public API. Give every `<define>` a
+  one-line `description="…"` (what it is for — `balpyo theme info` prints it under the
+  component, and installing the theme warns when it is missing), and document each component
+  in the README's `## Components` section. Full rules: `references/package.md`.
 - **`layouts/<name>.css`** — a **selector-less declaration list** for flow mode, and
   `<name>.slots.css` for slot mode. **Placement only**: colour and font declarations here are
   warnings and never reach the PPTX master. Each slot file must carry its own `display: grid`

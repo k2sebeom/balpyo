@@ -156,13 +156,16 @@ line each, sorted by name, inherited ones included:
 
 ```text
 component step params=icon,label,note?,tone? slot=yes from=acme file=components/step.slide
+  One step of a process: icon tile, label and the description written inside
 component steps params= slot=yes from=acme file=components/steps.slide
+  A row of equally wide steps
 ```
 
 `params=` are the attributes the tag takes, in order (a trailing `?` means optional — leave it
 out and the component does without it); `slot=yes` means it takes children (`<step …>…</step>`),
 `slot=no` that it is an empty tag (`<marker …/>`); `from=` is the theme in the `extends` chain
-that defines it. When the theme provides a component for what a slide needs, write the
+that defines it. The indented line under a component, when present, is the theme's one-line
+description of what it is for. When the theme provides a component for what a slide needs, write the
 component instead of hand-assembling the same thing from `<row>`, `<shape>` and `<image>`:
 the theme owns its icon tile, colours and spacing, and a theme swap re-draws it.
 

@@ -187,8 +187,9 @@ Warnings (which `--strict` promotes to errors)
       definition), and every variant a definition names — including spliced ones such as
       `milestone-{side}` for every value of `side` — exists. A missing one is only a warning on
       the decks that use it.
-- [ ] Every component is listed in the README with its parameters and purpose — `balpyo theme
-      info <name>` shows the list. A renamed component or parameter breaks every deck using it
+- [ ] Every `<define>` has a one-line `description` (what it is for), and every component is
+      in the README's `## Components` section with its parameters, purpose and a usage sample —
+      `balpyo theme info <name>` shows the list with the descriptions. A renamed component or parameter breaks every deck using it
       (there is no fallback), and a child theme replacing a parent's component keeps its
       parameters.
 

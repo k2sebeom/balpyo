@@ -504,6 +504,7 @@ expanded tree is plain shapes, pictures and text, so both targets draw it like a
 | Piece | Rule |
 |---|---|
 | `<define name>` | the tag decks write: lowercase letters, digits and single hyphens, starting with a letter; not a built-in tag name. One definition per file, one name per theme |
+| `description` | optional but expected for a theme: **one line** saying what the component is for, written for the deck author (`"One step of a process: icon tile, label and the description written inside"`). Not rendered; `balpyo theme info` prints it indented under the component's line, and installing the theme warns when it is missing. An empty `description=""` is an error |
 | `params` | space-separated parameter names, same grammar. A trailing `?` makes one optional. A parameter may not be named like a placement attribute (`grow`, `slot`, `enter`, …). Omit the attribute entirely when there are none (`params=""` is an error) |
 | body | **exactly one** root element — any element a slide may hold except `<note>` and `<connector>` (wrap several in `<col>` or `<row>`). The body is checked against the same closed vocabulary as a slide, so an invalid body is an error in the definition file, not in every deck |
 | `{name}` | substitutes a parameter into any attribute value or text. An unknown `{name}` is an error that lists the declared params; a declared parameter never used is a warning. Substitution happens once: a `{…}` inside the passed value stays literal |
@@ -530,7 +531,8 @@ Rules that follow from the design:
   under any other theme the build stops with
   `<step> is a component that theme "minimal" does not define (defined by: acme)`. Changing a
   component's name or parameters breaks every deck that uses it — treat them as public API and
-  list each component in the README with what it is for.
+  give each one a `description` and document it in the README's `## Components` section
+  (see the README example below).
 - **`extends` replaces by name.** A child inherits all of the parent's components; a definition
   with the same `name` replaces the parent's **whole** definition (file name irrelevant). Keep
   the parameters the same when replacing, or the parent's decks break under the child.
@@ -723,7 +725,7 @@ A brand theme with a picture cover and a logo (`themes/brand/theme.json`, with
 
 ## README example
 
-```markdown
+````markdown
 # summit
 
 A cloud-keynote look built on `minimal`: dark text on white, one orange accent, tracked
@@ -748,8 +750,26 @@ summit only renames colors and sets rhythm. Layouts, roles and variant names are
 ## Assets
 
 None — summit ships no pictures. Put service icons and diagrams in the deck's `assets/`.
+
+## Components — tags this theme adds
+
+A deck that uses these builds only with summit (or a theme defining the same names).
+
+| Tag | Params | Use it for |
+|---|---|---|
+| `<steps>` | — | A row of equally wide `<step>`s. |
+| `<step>` | `icon` `label` `note?` | One step of a process: an orange icon tile, the label, and the description you write inside. `note` adds a caption line. |
+
+```html
+<steps>
+  <step icon="search" label="Discover">Find what the users need</step>
+  <step icon="check" label="Ship" note="v1 in June">Release and measure</step>
+</steps>
 ```
+````
 
 The built-in READMEs use the same shape: a first paragraph for the voice, then `## Works best
 for`, `## Look`, `## Variants — what each one is for`, `## Colors — how to use them`, and
-`## Assets` (each picture's `theme:` path and purpose).
+`## Assets` (each picture's `theme:` path and purpose). A theme with `components/` adds
+`## Components` — one table row per tag (parameters and purpose, matching each `<define>`'s
+`description`) and a usage sample a deck author can paste.

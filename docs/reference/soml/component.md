@@ -40,7 +40,8 @@ themes/acme/
 
 ```html
 <!-- components/step.slide -->
-<define name="step" params="icon label note? tone?">
+<define name="step" params="icon label note? tone?"
+        description="One step of a process: icon tile, label and the description written inside">
   <col gap="sm" grow="1">
     <stack w="84" h="84">
       <shape type="rounded-rect" variant="icon-tile" w="84" h="84"/>
@@ -56,6 +57,7 @@ themes/acme/
 | 조각 | 규칙 |
 |---|---|
 | `<define name>` | 덱이 쓰는 태그 이름. 소문자 · 숫자 · 낱개 하이픈이고 글자로 시작한다 (`step`, `icon-tile`). 내장 태그 이름(`row`, `text` …)은 쓸 수 없다. 파일 하나에 정의 하나, 테마 하나에 이름 하나 |
+| `description` | 이 컴포넌트가 **무엇에 쓰이는지** 한 줄 (선택). 렌더되지 않고 [`balpyo theme info`](../cli.md#balpyo-theme)가 컴포넌트 줄 아래에 보인다. 테마의 컴포넌트에는 달아 둔다 — 테마를 설치할 때 없으면 경고한다. 빈 값(`description=""`)은 에러 |
 | `params` | 공백으로 나눈 인자 이름. 문법은 이름과 같다. 끝에 `?`를 붙이면 **선택 인자**다. 배치 속성과 같은 이름(`grow`, `slot`, `enter` …)은 쓸 수 없다. 인자가 없으면 속성을 아예 생략한다 (`params=""`는 에러) |
 | 몸체 | **요소 정확히 하나**. 슬라이드가 담을 수 있는 요소면 무엇이든 되지만 `<note>`와 `<connector>`는 안 된다. 여럿을 묶으려면 `<col>`이나 `<row>`로 감싼다. 몸체는 슬라이드와 **같은 닫힌 어휘**로 검사한다 — 틀린 몸체는 그것을 쓰는 덱마다가 아니라 정의 파일에서 한 번 에러다 |
 | `{name}` | 인자를 속성 값이나 글자 안 어디에든 넣는다. 선언하지 않은 `{name}`은 에러이고(선언된 인자를 나열한다), 선언했지만 몸체에 한 번도 쓰지 않은 인자는 경고다. 치환은 **한 번**이다 — 사용처가 넘긴 값 안의 `{…}`는 글자 그대로 남는다. 인자 이름의 문법에 맞지 않는 중괄호(`{ }`, `{Name}`)도 글자 그대로다 |
@@ -131,13 +133,15 @@ themes/acme/
 
 대체의 단위가 정의 **이름**인 이유는 사용처가 이름으로 부르기 때문이다. 대체할 때는 인자를 같게
 둔다 — 인자가 바뀌면 부모 테마로 쓴 덱이 자식 테마에서 깨진다. 같은 이유로 컴포넌트의 이름과 인자는
-테마의 **공개 API**다: 테마의 `README.md`에 컴포넌트마다 쓰임새를 적는다.
+테마의 **공개 API**다: 정의마다 `description`을 달고, 테마의 `README.md`에 컴포넌트마다 인자 · 쓰임새 ·
+사용 예를 적는다.
 
 테마가 제공하는 컴포넌트는 [`balpyo theme info <이름>`](../cli.md#balpyo-theme)이 물려받은 것까지 한
 줄씩 나열한다:
 
 ```text
 component step params=icon,label,note?,tone? slot=yes from=acme file=components/step.slide
+  One step of a process: icon tile, label and the description written inside
 ```
 
 틀린 정의는 그 테마를 쓰는 빌드를 **멈춘다**. 프로젝트 안의 테마(`themes/<이름>/`)와 프로젝트의
@@ -207,6 +211,8 @@ slides/001_steps.slide:8:18: error: fill: color token "nope" is not in the theme
 | `<slot/>`이 없는 컴포넌트에 내용을 적었다 | **에러** | `void tag <dot> cannot have content (write <dot/>)` |
 | 루트가 `<define>`인데 `name`이 없거나 문법에 맞지 않는다 | **에러** | `<define> needs a name (name="step")` · `component name "Step" must be lowercase letters, digits and single hyphens, starting with a letter (name="step")` |
 | 이름이 내장 태그다 | **에러** | `component name "row" is a built-in tag (choose another name)` |
+| `description=""` (빈 설명) | **에러** | `the description attribute is empty (say in one line what the component is for, or remove it)` |
+| 테마 컴포넌트에 `description`이 없다 (테마를 설치할 때만) | **경고** | `component <step> has no description (add description="…" to <define> — balpyo theme info shows it to deck authors)` |
 | `params=""` | **에러** | `the params attribute is empty (remove it for a component without parameters)` |
 | 인자 이름이 문법에 맞지 않거나 두 번 나온다 | **에러** | `parameter "Icon" must be lowercase letters, digits and single hyphens, starting with a letter (end it with ? to make it optional)` · `duplicate parameter icon` |
 | 인자 이름이 배치 속성과 같다 | **에러** | `parameter grow collides with the placement attribute of the same name (a component passes grow to its root element)` |

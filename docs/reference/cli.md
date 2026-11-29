@@ -649,7 +649,9 @@ $ balpyo theme info acme-dark
 acme-dark — installed theme (/home/me/.balpyo/themes/acme-dark)
 extends acme — see: balpyo theme info acme
 component milestone params=year slot=yes from=acme-dark file=components/milestone.slide
+  One point in time: a marker, the year and what happened
 component step params=icon,label,note?,tone? slot=yes from=acme file=components/step.slide
+  One step of a process: icon tile, label and the description written inside
 component steps params= slot=yes from=acme file=components/steps.slide
 
 # acme-dark
@@ -669,6 +671,9 @@ The dark variant of acme for stages and demos. …
 | `slot=` | `yes`면 사용처의 자식을 받는다 (`<step …>…</step>`), `no`면 빈 태그로 쓴다 (`<marker …/>`) |
 | `from=` | 정의를 가진 테마 — 물려받았으면 부모의 이름 |
 | `file=` | 그 테마 디렉토리 기준의 정의 파일. 줄의 끝까지가 값이다 |
+
+정의에 `description`이 있으면 컴포넌트 줄 바로 아래에 **두 칸 들여쓴 줄**로 그 설명을 적는다 (위 예의
+`steps`처럼 설명이 없으면 그 줄이 없다). 들여쓴 줄은 바로 위 컴포넌트의 것이다.
 
 컴포넌트가 없는 테마(내장 테마 셋 포함)는 그 자리에 `this theme has no components` 한 줄을 적는다.
 부모를 찾지 못하는 등 `extends` 체인을 읽을 수 없으면 `components cannot be listed: …` 한 줄을 적고 README는
