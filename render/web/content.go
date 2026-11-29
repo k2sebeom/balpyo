@@ -628,6 +628,9 @@ func contentCSS(feat features) string {
 	if feat.images {
 		css += imageCSS()
 	}
+	if feat.tints {
+		css += imageTintCSS()
+	}
 	if feat.connectors {
 		css += connectorCSS()
 	}
@@ -731,6 +734,8 @@ type features struct {
 	// `filter: drop-shadow(var(--balpyo-shadow-soft))`가 정의되지 않은 변수를 가리켜
 	// **그림자가 조용히 사라진다** (var()는 모르는 변수에 아무 소리도 내지 않는다).
 	images bool
+	// tints는 칠한 그림(`<image tint>`)이 있는지다 (imageTintCSS).
+	tints bool
 	// chrome은 확정된 덱 크롬이 실린 슬라이드가 있는지다 (chromeCSS). 콘텐츠 어휘가 아니라
 	// 덱 수준의 사실이므로 순회가 아니라 슬라이드 루프에서 켠다 — canvas와 같은 자리다.
 	chrome bool
@@ -793,6 +798,9 @@ func contentFeatures(deck *soml.Deck) features {
 				feat.shapes = true
 			case soml.KindImage:
 				feat.images = true
+				if style := elem.ImageStyle(); style != nil && style.Tint != nil {
+					feat.tints = true
+				}
 			case soml.KindTable:
 				feat.tables = true
 			case soml.KindConnector:

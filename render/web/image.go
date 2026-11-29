@@ -89,6 +89,23 @@ import (
 // 재는 것과 도형이 되는 것이 일치하는 두 번째 종류다 (첫째는 `<shape>` — web 패키지 주석의
 // 측정 대상 계약).
 
+// # `tint` — 그림의 알파가 마스크, 바탕이 토큰 색
+//
+//	<img class="balpyo-image-ink balpyo-image-tint"
+//	     style="background-color: var(--balpyo-color-fg); mask-image: url("…"); mask-size: …">
+//
+// 그림 자신의 알파를 `mask-image`로 쓰고 요소의 바탕을 토큰 변수로 칠한다 — 보이는 것은 그림의 모양에
+// 토큰 색이다. 색이 `var()`로 남으므로 반전된 장(`<slide invert>`)이 변수를 다시 선언하면 그림도 따라간다.
+// 그림 자신의 픽셀은 `object-position`으로 내용 상자 밖에 밀어 그리지 않는다 (`<img>`는 내용 상자 밖을
+// 자른다) — 요소를 `<img>`로 두는 이유는 고유 크기 · `alt` · 측정이 그대로 남기 때문이다.
+//
+// 마스크의 맞춤은 `fit`의 맞춤과 같다: contain은 잰 박스가 곧 그림이라 `100% 100%`, cover는 `object-fit:
+// cover`와 같은 `mask-size: cover` + 가운데 정렬이다.
+//
+// 마스크는 요소 전체를 자른다 — 테두리와 `filter`도. 그래서 둘을 따로 산다: 테두리는 마스크 층 두 개
+// (테두리 상자 − 안쪽 여백 상자 = 테두리 고리)를 그림 층에 더해 남기고, 그림자는 박스(부모)의
+// `drop-shadow`로 옮긴다 — 부모의 필터는 칠해진 실루엣을 따라가므로 PPTX의 그림 그림자와 같은 모양이다.
+
 // 그림 요소의 엔진 CSS 클래스다.
 const (
 	// imageClass는 저자가 준 박스다 (재지 않는다 — 식별자가 없다).
@@ -99,6 +116,8 @@ const (
 	// 붙는다 — 모든 그림에 `transform`을 걸면 변형이 없는 그림까지 스택 문맥과 래스터화
 	// 경로가 바뀌고, 그 변화는 픽셀 비교에서만 드러난다 (shapeRotateClass와 같은 근거).
 	imageTransformClass = "balpyo-image-transform"
+	// imageTintClass는 칠한 그림(`tint`)의 표식이다 — 마스크의 고정 선언을 받는다 (imageTintCSS).
+	imageTintClass = "balpyo-image-tint"
 )
 
 // 회전 각도와 대칭을 싣는 커스텀 프로퍼티다 (선언은 엔진 CSS, 값은 인라인 — imageCSS).
@@ -146,9 +165,23 @@ func writeImage(b *strings.Builder, deck *soml.Deck, slide *soml.Slide, elem *so
 	if err != nil {
 		return fmt.Errorf("%s:%s <%s>: %w", slide.Source, elem.Span, elem.Name, err)
 	}
+	if style.Tint != nil {
+		tint, err := imageTintDecls(*style, asset.Key, deck.Theme)
+		if err != nil {
+			return fmt.Errorf("%s:%s <%s>: %w", slide.Source, elem.Span, elem.Name, err)
+		}
+		inkDecls = append(inkDecls, tint...)
+		if style.Shadow != nil {
+			// 마스크가 그림의 필터를 자르므로 그림자는 박스가 진다 (파일 머리 주석의 tint 절).
+			boxDecls = append(boxDecls, imageShadowDecl(*style.Shadow))
+		}
+	}
 	class := imageInkClass
 	if style.Rotate != nil || style.Flip != "" {
 		class += " " + imageTransformClass
+	}
+	if style.Tint != nil {
+		class += " " + imageTintClass
 	}
 	fmt.Fprintf(b, "<div class=%q%s%s>\n", imageClass, enterAttr(elem), styleAttr(boxDecls))
 	// `alt`은 **언제나** 낸다: 없을 때 `alt=""`(장식 이미지)를 내는 것과 속성 자체를 빼는 것은
@@ -231,7 +264,10 @@ func imageInkCSS(style soml.ImageStyle, theme soml.Theme) ([]string, error) {
 		// 그림자가 사각형이 되지 않고, `border-radius`로 자른 모서리도 따라온다.
 		// `box-shadow`를 쓰면 잘린 모서리 밖에 그림자가 남는다 (도형이 같은 이유로
 		// drop-shadow를 쓴다 — shapeInkCSS).
-		decls = append(decls, fmt.Sprintf("filter: drop-shadow(var(%s%s))", shadowVarPrefix, style.Shadow.Name))
+		if style.Tint == nil {
+			// 칠한 그림의 그림자는 박스가 진다 (writeImage) — 마스크가 그림의 필터를 자른다.
+			decls = append(decls, imageShadowDecl(*style.Shadow))
+		}
 	}
 	if style.Opacity != nil {
 		if *style.Opacity < 0 || *style.Opacity > 1 {
@@ -253,6 +289,56 @@ func imageInkCSS(style soml.ImageStyle, theme soml.Theme) ([]string, error) {
 		decls = append(decls, imageFlipVar+": "+flip)
 	}
 	return decls, nil
+}
+
+// imageShadowDecl은 그림자 토큰의 `filter` 선언이다.
+func imageShadowDecl(shadow soml.ShadowToken) string {
+	return fmt.Sprintf("filter: drop-shadow(var(%s%s))", shadowVarPrefix, shadow.Name)
+}
+
+// imageTintDecls는 칠한 그림의 인라인 선언이다 — 바탕 색 · 마스크 그림 · 마스크 크기 (파일 머리 주석의 tint 절).
+// 테두리가 있으면 테두리 고리를 마스크 층으로 더한다: 층은 위에서부터 그림(내용 상자), 테두리 상자, 안쪽 여백
+// 상자이고, 둘째 층이 셋째 층을 빼서(subtract) 고리가 되고 첫째 층이 그 위에 더해진다(add).
+func imageTintDecls(style soml.ImageStyle, key string, theme soml.Theme) ([]string, error) {
+	color, err := colorValue(*style.Tint, theme)
+	if err != nil {
+		return nil, err
+	}
+	size := "100% 100%"
+	if style.Fit == soml.FitCover && boxHasSize(style.Box) {
+		size = "cover"
+	}
+	url := fmt.Sprintf("url(%s)", cssString(key))
+	decls := []string{"background-color: " + color}
+	if style.Border == nil || style.Border.None {
+		return append(decls, "mask-image: "+url, "mask-size: "+size), nil
+	}
+	const layer = "linear-gradient(#000 0 0)"
+	return append(decls,
+		"mask-image: "+url+", "+layer+", "+layer,
+		"mask-size: "+size+", 100% 100%, 100% 100%",
+		"mask-origin: content-box, border-box, padding-box",
+		"mask-clip: content-box, border-box, padding-box",
+		"mask-composite: add, subtract, add"), nil
+}
+
+// cssString은 CSS 문자열 리터럴이다 — 경로의 따옴표 · 역슬래시 · 줄바꿈을 이스케이프한다.
+func cssString(s string) string {
+	var b strings.Builder
+	b.WriteByte('"')
+	for _, r := range s {
+		switch r {
+		case '"', '\\':
+			b.WriteByte('\\')
+			b.WriteRune(r)
+		case '\n':
+			b.WriteString(`\a `)
+		default:
+			b.WriteRune(r)
+		}
+	}
+	b.WriteByte('"')
+	return b.String()
 }
 
 // imageFitCSS는 `fit`의 CSS 선언이다 (파일 머리 주석의 표).
@@ -359,6 +445,25 @@ func imageCSS() string {
     transform: none;
   }
 `, imageRotateVar, imageFlipVar, ViewAttr, MeasureView)
+}
+
+// imageTintCSS는 칠한 그림의 고정 선언이다 — 칠한 그림이 있는 덱에만 낸다 (imageCSS와 같은 근거).
+func imageTintCSS() string {
+	return `
+  /* <image tint> paints the picture's shape in a theme color: the picture's own alpha is the mask and
+     the background is the color variable (so an inverted slide's redeclared variables recolor it too).
+     The picture's own pixels are pushed outside the content box, where <img> clips them, so only the
+     masked background shows. The mask fits the way object-fit does: centered, not repeated, in the
+     content box. background-clip keeps the color out from under a dashed border. */
+  .balpyo-image-tint {
+    object-position: -100000px -100000px;
+    background-clip: content-box;
+    mask-position: center;
+    mask-repeat: no-repeat;
+    mask-origin: content-box;
+    mask-clip: content-box;
+  }
+`
 }
 
 // assetFiles는 덱의 에셋을 산출 파일로 만든다 — 경로는 `soml.Asset.Key` 그대로다.
