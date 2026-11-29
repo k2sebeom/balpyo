@@ -68,6 +68,9 @@ func (r *resolver) resolveLayout(elem, parent *soml.Element) {
 			r.placementAttr(elem, &placement, attr, parent, anchorConflict)
 		}
 	}
+	if container != nil && container.Divider != nil {
+		r.checkDivider(elem, container)
+	}
 	if container == nil && box == (soml.Box{}) && placement == (soml.Placement{}) {
 		// 배치 속성이 없는 요소는 배치 필드가 **nil로 남는다**. 렌더러의 산출물이 배치
 		// 해석이 붙었다는 이유로 달라지지 않는다는 뜻이다 (빈 구조체를 채우면 렌더러가 "정하지 않음"과
@@ -119,9 +122,62 @@ func (r *resolver) containerAttr(elem *soml.Element, container *soml.ContainerLa
 		if tracks, ok := r.tracks(attr); ok {
 			container.Rows = &tracks
 		}
+	case soml.DividerAttr:
+		if line, ok := r.divider(attr); ok {
+			container.Divider = line
+		}
 	default:
 		if !r.boxAttr(&container.Box, attr) {
 			r.catalogGap(elem, attr)
+		}
+	}
+}
+
+// divider는 `divider`를 해석한다 — 도형 `border`와 같은 `<굵기> <스타일> <색>` 문법이다. `none`은
+// 선이 없다는 뜻이다(nil, 참): 컴포넌트 정의가 넘긴 값으로 선을 끌 수 있다. 그라디언트는 받지 않는다 —
+// 선 하나는 색 하나이고, 웹의 테두리 선과 PPTX의 선 도형이 같은 그라디언트를 그릴 길이 없다.
+func (r *resolver) divider(attr soml.Attr) (*soml.Border, bool) {
+	line, ok := r.border(attr)
+	if !ok {
+		return nil, false
+	}
+	if line.None {
+		return nil, true
+	}
+	if line.Color.IsGradient() {
+		r.errorf(attr.ValueSpan, "a divider is one color — gradients are not supported on dividers")
+		return nil, false
+	}
+	return &line, true
+}
+
+// checkDivider는 구분선과 함께 쓸 수 없는 배치를 진단한다. 선은 **문서 순서로 이웃한** 두 자식 사이,
+// 간격의 가운데에 한 줄로 놓인다 — 그 전제를 깨는 배치는 선이 자식 사이가 아닌 자리(줄 끝 · 다른
+// 자식 위)에 그려지게 하므로 조용히 그리지 않고 묻는다. 진단은 고칠 자리(`divider`)를 가리킨다.
+func (r *resolver) checkDivider(elem *soml.Element, container *soml.ContainerLayout) {
+	attr, _ := elem.Attr(soml.DividerAttr)
+	if container.Wrap {
+		// 접힌 줄의 끝 자식과 다음 줄의 첫 자식은 이웃이 아니다 — 그 사이의 선은 줄 끝에 매달린다.
+		r.errorf(attr.ValueSpan, "divider cannot be combined with wrap on <%s> — a line between children would hang at the end of a wrapped line; remove wrap or the divider", elem.Name)
+		container.Divider = nil
+		return
+	}
+	if gap := container.Gap; gap != nil && gap.Percent {
+		// 선의 자리는 간격의 가운데다 — 백분율 간격은 `<col>`에서 높이를, 바깥 여백은 폭을 기준으로 풀리므로
+		// 같은 가운데를 한 식으로 낼 수 없다. 흐름 둘에 같은 규칙을 둔다.
+		gapAttr, _ := elem.Attr("gap")
+		r.errorf(gapAttr.ValueSpan, "a <%s> with a divider takes gap as a space token or a number, not a percentage (%q)", elem.Name, gapAttr.Value)
+		container.Divider = nil
+		return
+	}
+	for _, node := range elem.Children {
+		child, ok := node.(*soml.Element)
+		if !ok {
+			continue
+		}
+		if order, ok := child.Attr("order"); ok {
+			// order는 자식을 화면에서 옮기지만 선은 문서 순서의 자리에 남는다.
+			r.errorf(order.NameSpan, "order cannot be used on a child of a <%s> with a divider — the lines stay between children in document order; reorder the children in the source instead", elem.Name)
 		}
 	}
 }

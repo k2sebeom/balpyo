@@ -221,6 +221,13 @@ func WebLayout(deck *soml.Deck, g *geom.Geometry) ([]LayoutSlide, error) {
 			switch kind {
 			case soml.KindLayoutContainer:
 				for i, child := range elem.Children {
+					if elem.HasDividerBefore(i) {
+						n, err := webDivider(slide, elem, web.DividerID(id, i), g, enter)
+						if err != nil {
+							return err
+						}
+						s.Nodes = append(s.Nodes, n)
+					}
 					if err := walk(child, web.ChildPath(p, i), enter); err != nil {
 						return err
 					}
@@ -469,6 +476,31 @@ func webConnectors(slide *soml.Slide, g *geom.Geometry, theme soml.Theme) ([]Lay
 		}
 	}
 	return append(nodes, labels...), nil
+}
+
+// webDivider는 컨테이너 구분선 하나의 기대 노드다 — 잰 선 박스(웹에서 테두리 한 변이 선인 빈 박스)의
+// 가운데를 지나는 끝이 붙지 않은 직선이다. 렌더러의 DividerLine을 부르지 않고 따로 계산한다: `<row>`는 세로
+// 중심선(폭 0), `<col>`은 가로 중심선(높이 0).
+func webDivider(slide *soml.Slide, container *soml.Element, id string, g *geom.Geometry, enter *soml.Entrance) (LayoutNode, error) {
+	box, ok := g.Box(id)
+	if !ok {
+		return LayoutNode{}, fmt.Errorf("%s: %s divider has no measured box", slide.Source, id)
+	}
+	layout := container.Container()
+	line := layout.Divider
+	r := box.Rect
+	frame := geom.Rect{X: r.X + r.W/2, Y: r.Y, H: r.H}
+	if layout.Flow == soml.FlowColumn {
+		frame = geom.Rect{X: r.X, Y: r.Y + r.H/2, W: r.W}
+	}
+	n := LayoutNode{Kind: "connector:line", Name: "divider " + id, Line: webColor(line.Color)}
+	n.X, n.Y, n.W, n.H = rectEMU(frame)
+	dash := map[soml.BorderStyle]string{soml.BorderSolid: "solid", soml.BorderDashed: "dash", soml.BorderDotted: "dot"}[line.Style]
+	n.Extra = fmt.Sprintf("rot=0 adj=50000 from=- to=- dash=%s ends=none/none w=%d", dash, int64(math.Round(line.Width*9525)))
+	if enter != nil {
+		n.Extra += fmt.Sprintf(" enter=%s@%d+%d", enter.Effect, enter.Delay, enter.Duration)
+	}
+	return n, nil
 }
 
 // rectEMU는 잰 rect의 EMU다 — 렌더러의 pptx.Offset/Extent를 부르지 않고 **따로** 계산한다
@@ -881,6 +913,7 @@ type xObject struct {
 		xFills
 		Ln *struct {
 			xFills
+			W        string `xml:"w,attr"`
 			PrstDash struct {
 				Val string `xml:"val,attr"`
 			} `xml:"prstDash"`
@@ -1186,6 +1219,10 @@ func pptxNode(obj xObject, theme soml.Theme, links map[string]string, names map[
 			}
 			n.Ph = ph.Type + "/" + idx
 		}
+	}
+	if obj.XMLName.Local == "cxnSp" && obj.SpPr.Ln != nil && strings.HasPrefix(n.Name, "divider ") {
+		// 구분선의 굵기는 확정 외관이다 — 연결선의 트리 표기는 그대로 두고 구분선에만 싣는다.
+		n.Extra += " w=" + obj.SpPr.Ln.W
 	}
 	n.X, n.Y = xfrm.Off.X, xfrm.Off.Y
 	n.W, n.H = xfrm.Ext.Cx, xfrm.Ext.Cy

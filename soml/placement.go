@@ -66,6 +66,10 @@ type ContainerLayout struct {
 	Wrap bool
 	Cols *Tracks
 	Rows *Tracks
+	// Divider는 자식 사이의 구분선이다 (`divider` — 도형 `border`와 같은 `<굵기> <스타일> <색>`). nil이면
+	// 선이 없다. 선은 이웃한 두 자식 사이마다 하나이고(첫 자식 앞 · 마지막 자식 뒤에는 없다) 간격의
+	// 가운데에 놓이며 컨테이너의 교차축을 가로지른다. 값 층이 `<row>`·`<col>`에서, 줄바꿈 없이만 싣는다.
+	Divider *Border
 	// Box는 컨테이너 자신의 박스다 — 안쪽 여백·크기·비율. `<shape>`와 **같은 구조체**를
 	// 공유한다 (Box의 주석 — 카탈로그를 BoxAttrs로 나눈 것의 자료구조 쪽 절반).
 	// 임베드이므로 `container.Pad`·`container.Width`는 그대로 읽힌다.
@@ -298,4 +302,25 @@ func (e *Element) Placement() *Placement {
 		return nil
 	}
 	return e.Appearance.Placement
+}
+
+// HasDividerBefore는 확정된 구분선이 자식 i **앞**에 놓이는지다 — 컨테이너에 `divider`가 있고 i 앞에
+// 요소 자식이 하나라도 있으면 참이다 (첫 자식 앞과 마지막 자식 뒤에는 선이 없다).
+//
+// 세 순회(웹 렌더 · 측정 대조 · PPTX 조립)와 테스트 하네스가 이 한 함수로 선의 자리를 정한다: 자리
+// 규칙이 층마다 복제되면 한 곳만 바뀐 순간 측정한 선 목록과 기대 목록이 어긋난다.
+func (e *Element) HasDividerBefore(i int) bool {
+	c := e.Container()
+	if c == nil || c.Divider == nil || i <= 0 || i >= len(e.Children) {
+		return false
+	}
+	if _, ok := e.Children[i].(*Element); !ok {
+		return false
+	}
+	for _, prev := range e.Children[:i] {
+		if _, ok := prev.(*Element); ok {
+			return true
+		}
+	}
+	return false
 }

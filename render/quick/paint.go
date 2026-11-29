@@ -553,18 +553,29 @@ func (p *painter) borders(b *box, rx, ry float64, current rgba) {
 		p.cv.stroke(path, solidPaint(t.color), ss)
 		return
 	}
-	if t.w > 0 {
-		p.cv.fill(rectPath(x, y, w, t.w), solidPaint(t.color))
+	// 변마다 다른 테두리 — 실선은 띠를 칠하고, 파선 · 점선은 띠의 중심선을 대시로 긋는다 (구분선 박스는 한
+	// 변만 파선이다).
+	edge := func(sd side, band rect, x1, y1, x2, y2 float64) {
+		if sd.w <= 0 {
+			return
+		}
+		if sd.style != "dashed" && sd.style != "dotted" {
+			p.cv.fill(rectPath(band.x, band.y, band.w, band.h), solidPaint(sd.color))
+			return
+		}
+		ss := strokeStyle{width: sd.w, join: "miter", dash: []float64{sd.w * 3, sd.w * 3}}
+		if sd.style == "dotted" {
+			ss.dash = []float64{sd.w, sd.w}
+		}
+		var line path
+		line.moveTo(x1, y1)
+		line.lineTo(x2, y2)
+		p.cv.stroke(line, solidPaint(sd.color), ss)
 	}
-	if bt.w > 0 {
-		p.cv.fill(rectPath(x, y+h-bt.w, w, bt.w), solidPaint(bt.color))
-	}
-	if l.w > 0 {
-		p.cv.fill(rectPath(x, y, l.w, h), solidPaint(l.color))
-	}
-	if r.w > 0 {
-		p.cv.fill(rectPath(x+w-r.w, y, r.w, h), solidPaint(r.color))
-	}
+	edge(t, rect{x, y, w, t.w}, x, y+t.w/2, x+w, y+t.w/2)
+	edge(bt, rect{x, y + h - bt.w, w, bt.w}, x, y+h-bt.w/2, x+w, y+h-bt.w/2)
+	edge(l, rect{x, y, l.w, h}, x+l.w/2, y, x+l.w/2, y+h)
+	edge(r, rect{x + w - r.w, y, r.w, h}, x+w-r.w/2, y, x+w-r.w/2, y+h)
 }
 
 // ── 대체 요소 ──

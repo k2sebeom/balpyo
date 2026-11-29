@@ -1,0 +1,20 @@
+<!-- 항목 사이 가로선(<col>) — 파선 · 점선, 간격보다 굵은 선(gap 없음), 컨테이너의 등장과 함께 나타나는 선,
+     justify가 남는 공간을 나누는 줄. -->
+<slide id="agenda">
+  <row gap="xl" align="start">
+    <col gap="md" divider="1 dashed muted" grow="1" enter="fade">
+      <text>Overview</text>
+      <text>Solution</text>
+      <text>Impact</text>
+    </col>
+    <col divider="3 dotted accent2" grow="1">
+      <text>No gap</text>
+      <text>The line takes its own width</text>
+    </col>
+  </row>
+  <row justify="between" divider="1 solid fg">
+    <text w="200">Left</text>
+    <text w="200">Middle</text>
+    <text w="200">Right</text>
+  </row>
+</slide>
