@@ -11,12 +11,15 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/k2sebeom/balpyo/internal/testfonts"
 	"github.com/k2sebeom/balpyo/internal/themestore"
 )
 
 // TestMain은 이 패키지의 모든 테스트를 빈 홈에 묶는다 — 개발자가 ~/.balpyo에 설치한 테마가 CLI
 // 테스트의 어휘에 새지 않는다.
 func TestMain(m *testing.M) {
+	// 저장소의 글꼴로 잰다 — 기계에 설치된 글꼴에 매이지 않는다.
+	testfonts.Use()
 	home, err := os.MkdirTemp("", "balpyo-home-")
 	if err != nil {
 		panic(err)

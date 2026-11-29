@@ -80,6 +80,7 @@ func (e Example) Build(t testing.TB) *pipeline.Result {
 		// 진단을 보고한다.
 		t.Fatalf("%s build failed: %v", e.Name, err)
 	}
+	AssertFontsLinked(t, e.Name, result.Deck)
 	return result
 }
 
@@ -138,5 +139,6 @@ func (e Example) BuildWithTheme(t testing.TB, theme ExampleTheme) *pipeline.Resu
 	if err != nil {
 		t.Fatalf("cannot build %s with theme %s: %v", e.Name, theme.Name, err)
 	}
+	AssertFontsLinked(t, e.Name+" with "+theme.Name, result.Deck)
 	return result
 }

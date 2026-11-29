@@ -81,6 +81,7 @@ func (f Fixture) Build(t testing.TB) *pipeline.Result {
 	if err != nil {
 		t.Fatalf("%s build failed: %v", f.Name, err)
 	}
+	AssertFontsLinked(t, f.Name, result.Deck)
 	return result
 }
 

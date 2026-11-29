@@ -5,6 +5,7 @@ package geom_test
 
 import (
 	"fmt"
+	"io/fs"
 	"math"
 	"os"
 	"path/filepath"
@@ -13,6 +14,7 @@ import (
 	"testing"
 
 	"github.com/k2sebeom/balpyo/core"
+	"github.com/k2sebeom/balpyo/internal/testfonts"
 	"github.com/k2sebeom/balpyo/internal/testkit"
 	"github.com/k2sebeom/balpyo/render/geom"
 	"github.com/k2sebeom/balpyo/render/web"
@@ -47,6 +49,12 @@ func renderHTML(t *testing.T, deck *soml.Deck, transform func(string) string) st
 // `<slide>`에 그대로 붙는다 (layout 등).
 func parseDeck(t *testing.T, slideAttrs string, bodies ...string) *soml.Deck {
 	t.Helper()
+	return parseDeckIn(t, nil, slideAttrs, bodies...)
+}
+
+// parseDeckIn은 parseDeck에 그림을 찾을 프로젝트 루트를 더한 것이다.
+func parseDeckIn(t *testing.T, project fs.FS, slideAttrs string, bodies ...string) *soml.Deck {
+	t.Helper()
 	stage, err := soml.Aspect16x9.Stage()
 	if err != nil {
 		t.Fatal(err)
@@ -68,7 +76,18 @@ func parseDeck(t *testing.T, slideAttrs string, bodies ...string) *soml.Deck {
 	if err := core.Resolve(deck, nil).Err(); err != nil {
 		t.Fatalf("해석 실패: %v", err)
 	}
+	resolveAssets(t, deck, project)
 	return deck
+}
+
+// resolveAssets는 에셋 패스를 돈다 (project는 그림을 찾는 프로젝트 루트 — 없으면 nil). 테마의 글꼴 이름은 저장소의
+// 글꼴 파일에 이어진다 — 측정이 기계에 설치된 글꼴에 매이지 않는다.
+func resolveAssets(t *testing.T, deck *soml.Deck, project fs.FS) {
+	t.Helper()
+	fsys := core.WithFontDir(project, os.DirFS(testfonts.Dir()), "testdata/fonts")
+	if err := core.ResolveAssets(deck, fsys).Err(); err != nil {
+		t.Fatalf("에셋 해석 실패: %v", err)
+	}
 }
 
 func layoutDeck(t *testing.T, bodies ...string) *soml.Deck {
@@ -79,12 +98,7 @@ func layoutDeck(t *testing.T, bodies ...string) *soml.Deck {
 // imageDeck은 layoutDeck에 에셋 패스를 더한 것이다 (파일 시스템은 그림 픽스처).
 func imageDeck(t *testing.T, bodies ...string) *soml.Deck {
 	t.Helper()
-	deck := layoutDeck(t, bodies...)
-	dir := filepath.Join("..", "..", "testdata", "fixtures", "05_image")
-	if err := core.ResolveAssets(deck, os.DirFS(dir)).Err(); err != nil {
-		t.Fatalf("에셋 해석 실패: %v", err)
-	}
-	return deck
+	return parseDeckIn(t, os.DirFS(filepath.Join("..", "..", "testdata", "fixtures", "05_image")), "", bodies...)
 }
 
 // measureLayout은 덱을 잰다. 성공 자체가 Refs ↔ querySelectorAll 자리 맞대기 통과다.
