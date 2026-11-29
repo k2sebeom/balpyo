@@ -78,7 +78,7 @@ func TestSelectorMatching(t *testing.T) {
 // layoutBody는 슬라이드 하나짜리 문서를 배치한다 (스테이지 CSS 없이 주어진 마크업 그대로).
 func layoutBody(t *testing.T, css, body string) (*Document, map[string]*box) {
 	t.Helper()
-	src := `<html lang="ko"><head><style>` + css + `</style></head><body>` +
+	src := `<html lang="ko"><head><style>` + vendoredFontCSS(t) + css + `</style></head><body>` +
 		`<section class="balpyo-slide" data-slide-index="0" style="position: relative; width: 1280px; height: 720px">` +
 		body + `</section></body></html>`
 	doc, err := Layout([]byte(src), func(string) ([]byte, bool) { return nil, false })

@@ -55,6 +55,8 @@ SOURCES = [
     ("NotoSansCJKkr-Bold.otf", "opentype/noto/NotoSansCJK-Bold.ttc", "Noto Sans CJK KR", "faa5f3656a78b2e2d450d27fe8382c778bc2b6bb5ea29c986664a6a435056ceb"),
     ("NotoSansMonoCJKkr-Regular.otf", "opentype/noto/NotoSansCJK-Regular.ttc", "Noto Sans Mono CJK KR", "b76b0433203017ca80401b2ee0dd69350349871c4b19d504c34dbdd80541690a"),
     ("NotoSansMonoCJKkr-Bold.otf", "opentype/noto/NotoSansCJK-Bold.ttc", "Noto Sans Mono CJK KR", "faa5f3656a78b2e2d450d27fe8382c778bc2b6bb5ea29c986664a6a435056ceb"),
+    # JP 면은 테마가 아니라 내장 렌더러의 엔진 테스트가 쓴다 (일본어 줄바꿈 · 커닝의 기댓값이 이 면의 것이다).
+    ("NotoSansCJKjp-Regular.otf", "opentype/noto/NotoSansCJK-Regular.ttc", "Noto Sans CJK JP", "b76b0433203017ca80401b2ee0dd69350349871c4b19d504c34dbdd80541690a"),
     ("NotoSerifCJKkr-Regular.otf", "opentype/noto/NotoSerifCJK-Regular.ttc", "Noto Serif CJK KR", "5d9c31a059600193c9d7968a998bde886ccdc77e934006ad243b41794c496a7d"),
     ("NotoSerifCJKkr-Bold.otf", "opentype/noto/NotoSerifCJK-Bold.ttc", "Noto Serif CJK KR", "1505ee3b9c0890fae6302ee0e9c6fd74d690f4a55a6ace1d9944f3f6352d622d"),
 ]
