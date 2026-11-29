@@ -78,7 +78,9 @@ var (
 	//
 	// `id`는 **연결선이 가리키는 이름**이다 (`<connector from>`) — 아키텍처 도식의 화살표는 아이콘을
 	// 잇는다. 도형의 `id`와 같은 표(슬라이드 안에서 유일)를 쓴다.
-	imageOwnAttrs = []string{"src", "id", "fit", "alt"}
+	//
+	// `bleed`는 도형과 같은 블리드다 (bleed.go) — 사진을 슬라이드 끝에 붙이는 것이 가장 흔한 쓰임이다.
+	imageOwnAttrs = []string{"src", "id", "fit", "alt", BleedAttr}
 	// imageAppearanceAttrs는 외관 채널이다.
 	//
 	// **`fill`은 열지 않는다** — 그림 뒤의

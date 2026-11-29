@@ -1,0 +1,8 @@
+<!-- 단계 띠 — 띠는 컴포넌트가 슬라이드 어디에 놓이든 스테이지 왼쪽 끝에서 오른쪽 끝까지 간다. 띠의 배치 상자는
+     stack의 폭이고, 그리는 상자만 늘어난다 (타일의 자리는 그대로다). -->
+<define name="steps" description="A row of step tiles over a band that runs from the left to the right stage edge">
+  <stack w="fill">
+    <shape type="rect" fill="accent1" border="none" w="fill" h="72" at="center" bleed="x"/>
+    <row gap="lg" justify="center"><slot/></row>
+  </stack>
+</define>

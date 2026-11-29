@@ -107,8 +107,8 @@ Shared groups, referenced below:
 | `grid` | `cols` `rows` `gap` `align` `justify` `wrap` | box, child, slot, enter |
 | `stack` | `align` `justify` (no `gap`/`wrap`/`cols`/`rows`) | box, child, slot, enter |
 | `spacer` | none of its own (no `w`/`h` — size it with `grow` or `basis`) | child, slot, enter |
-| `shape` | `type` `id` `alt` `d` `notch` `variant` `fill` `border` `radius` `shadow` `opacity` `rotate` `flip` | box, child, slot, enter |
-| `image` | `src` `id` `fit` `alt` `variant` `border` `radius` `shadow` `opacity` `rotate` `flip` `tint` (no `fill`) | box, child, slot, enter |
+| `shape` | `type` `id` `alt` `d` `notch` `bleed` `variant` `fill` `border` `radius` `shadow` `opacity` `rotate` `flip` | box, child, slot, enter |
+| `image` | `src` `id` `fit` `alt` `bleed` `variant` `border` `radius` `shadow` `opacity` `rotate` `flip` `tint` (no `fill`) | box, child, slot, enter |
 | `table` | `alt` `variant` (no box attributes — size its container) | child, slot, enter |
 | `tr` | none | — |
 | `th`, `td` | `colspan` `rowspan` `fill` `border` `color` `align` `anchor` | — |
@@ -118,7 +118,8 @@ Shared groups, referenced below:
 | `connector` | `from` `to` `route` `from-side` `to-side` `line` `start` `end` `variant` `label` `enter` `flow` | — (no box, no child, no slot) |
 | `a` | `href` (required) | — |
 | `span` | `color` `weight` `size` | — |
-| `note`, `strong`, `em`, `code`, `br`, `mark` | none | — |
+| `mark` | `variant` | — |
+| `note`, `strong`, `em`, `code`, `br` | none | — |
 
 Where the child attributes work:
 
@@ -137,6 +138,7 @@ Numbers are a plain decimal — `12`, `-3`, `0.5`, `.5` — in every numeric att
 | Attribute | Legal values |
 |---|---|
 | `role` | `title` `heading` `body` `caption` `code` (default `body`) |
+| `bleed` (shape, image) | `x` `y` `left` `right` `top` `bottom`, space-separated (`top right`) |
 | `align` (text, list, cell) | `start` `center` `end` `justify` — logical names, not `left`/`right` |
 | `align` (container, cross axis) | `start` `center` `end` `stretch` `baseline` |
 | `self` | same as container `align` |

@@ -46,6 +46,7 @@
 | `align` | `start` `center` `end` `stretch` `baseline` | `align-items` | 셋 다 |
 | `justify` | `start` `center` `end` `between` `around` `evenly` | `justify-content` | 셋 다 |
 | `wrap` | 값 없음 또는 `true` | `flex-wrap: wrap` | `<row>` `<col>` |
+| `divider` | `<굵기> <스타일> <색>` 또는 `none` | 자식 사이의 구분선 ([아래](#구분선-divider)) | **`<row>` `<col>`만** |
 | `pad` | 공간 토큰 · 수치 · `%` (1~4값) | `padding` (항상 4값) | 셋 다 |
 | `cols` | 트랙 개수 정수 또는 트랙 목록 | `grid-template-columns` | **`<grid>`만** |
 | `rows` | 트랙 개수 정수 또는 트랙 목록 | `grid-template-rows` | **`<grid>`만** |
@@ -94,6 +95,52 @@
 - 수치는 **평범한 십진수 하나**다 — `12` · `-3` · `0.5` · `.5`. `NaN` · `Inf` · 지수(`1e3`) ·
   `+5` · `1_000`은 수치가 아니고, 수치를 받는 모든 속성(`size` · `rotate` · `opacity` · 차트의
   `value` · `max` 들)이 같은 진단을 낸다.
+
+## 구분선 — `divider`
+
+`divider`는 컨테이너가 **이웃한 두 자식 사이마다** 선 하나를 긋는 속성이다. 첫 자식 앞과 마지막
+자식 뒤에는 선이 없다. 값은 [`<shape border>`](shape.md)와 같은 `<굵기> <스타일> <색>`이다 — 굵기는
+논리 px, 스타일은 `solid` · `dashed` · `dotted`, 색은 테마 토큰이다 (`fg`, `muted`, `accent1` …).
+
+```html
+<row gap="2xl" divider="2 solid muted">
+  <col><text role="title" color="accent1">95%</text><text role="caption">fewer manual steps</text></col>
+  <col><text role="title" color="accent1">4.5x</text><text role="caption">faster releases</text></col>
+</row>
+```
+
+- **선은 `gap`의 가운데에 놓인다.** 자식 사이의 거리는 `gap` 그대로이고, 선은 그 간격을 반으로
+  나눈다. `gap`이 선의 굵기보다 좁거나 없으면 선이 자기 굵기만큼 자리를 차지하고 두 자식에 붙는다.
+  `justify`(`between` 등)가 남는 공간을 나눌 때도 선은 두 자식 사이의 가운데다.
+- **선은 컨테이너를 가로지른다.** `<row>`의 선은 세로선이고 row의 높이 전체, `<col>`의 선은
+  가로선이고 col의 폭 전체다 — `align`과 무관하다.
+- **선은 컨테이너의 것이다.** 자식은 선을 모른다. 그래서 묶음 컴포넌트가 이 속성을 쓰면 항목
+  컴포넌트는 선 없이 정의된다:
+
+  ```html
+  <!-- components/metrics.slide -->
+  <define name="metrics" description="A row of big numbers with one vertical line between neighbours">
+    <row gap="2xl" divider="2 solid muted"><slot/></row>
+  </define>
+  ```
+
+  `<metrics><metric …/><metric …/></metrics>`는 두 수치 사이에만 선 하나를 긋는다.
+- `divider="none"`은 선이 없다는 뜻이다 (속성을 지운 것과 같다).
+- **`<grid>`와 `<stack>`은 받지 않는다** — grid의 칸 사이는 가로 · 세로 두 갈래이고 칸이 빌 수도 있어
+  "자식 사이"가 한 가지로 정해지지 않으며, stack의 자식은 겹쳐 있다. 표 모양의 구분이 필요하면
+  `<col divider>` 안에 `<row divider>`를 둔다.
+- **함께 쓸 수 없는 것** (빌드 에러):
+  - `wrap` — 접힌 줄의 끝 자식과 다음 줄의 첫 자식은 이웃이 아니므로, 그 사이의 선은 줄 끝에 매달린다.
+  - 백분율 `gap` (`gap="5%"`) — 공간 토큰이나 수치로 적는다.
+  - 자식의 `order` — 선은 문서 순서의 자식 사이에 남으므로, 순서는 원문에서 바꾼다.
+  - 그라디언트 색 — 선 하나는 색 하나다.
+- 선은 컨테이너의 `enter`와 함께 나타난다. 자식 하나의 `enter`에는 속하지 않는다.
+- 배치 검사(`--check-layout`)는 선에 대해 말하지 않는다 — 선은 컨테이너의 간격 안에 있다.
+
+웹에서 선은 두 자식 사이에 끼운 빈 박스(`<div class="balpyo-divider">`)의 테두리 한 변이고, 지오메트리
+패스가 그 박스를 잰다. PPTX에서 선은 잰 박스의 가운데를 지나는 **직선 도형 하나**(`p:cxnSp`,
+`prst="line"`, 이름 `divider <식별자>`)이고, 두 자식 도형 사이의 칠 순서에 놓인다 — PowerPoint에서
+선 하나하나를 선택 · 편집할 수 있다. 두 타깃의 선은 같은 잰 자리에 있다.
 
 ## 자식 속성
 
@@ -280,7 +327,7 @@
 
 | 태그 | PPTX 산출 |
 |---|---|
-| `<row>` `<col>` `<grid>` | 도형 0개 — 조립기가 자식으로 내려간다 |
+| `<row>` `<col>` `<grid>` | 도형 0개 — 조립기가 자식으로 내려간다 (`divider`의 선만 직선 도형이 된다) |
 | `<spacer/>` | 도형 0개 — 배치 수단이므로 산출물에 남을 것이 없다 |
 | `<ul>` `<ol>` | 도형 **하나** (불릿 문단이 한 텍스트 박스에 산다) |
 | [`<shape>`](shape.md) | 도형 **하나** — 그리고 **자식 텍스트를 흡수한다** (컨테이너를 담으면 배경이 되고 자식이 형제 도형이 된다) |
@@ -385,12 +432,13 @@ slides/007_style_appearance.slide:8:24: warning: the "background" declaration in
 | `<spacer>`를 `/` 없이 닫았다 | `void tag <spacer> must be self-closed (write <spacer/>)` |
 | 컨테이너 안에 문자 데이터를 직접 썼다 | `character data cannot appear directly inside <row> (wrap it in <text>)` |
 | 어휘 밖의 자식 태그 | `<row> cannot contain <note> (available tags: <text>, <shape>, <image>, <h1>, <h2>, <h3>, <p>, <blockquote>, <pre>, <ul>, <ol>, <row>, <col>, <grid>, <spacer>)` |
-| flex 컨테이너에 트랙을 썼다 | `unknown attribute cols on <row> (available attributes: gap, align, justify, wrap, pad, w, h, min-w, min-h, max-w, max-h, ratio, grow, shrink, basis, span, self, order, style)` |
+| flex 컨테이너에 트랙을 썼다 | `unknown attribute cols on <row> (available attributes: gap, align, justify, wrap, divider, pad, w, h, min-w, min-h, max-w, max-h, ratio, grow, shrink, basis, span, self, order, style)` |
 | `<spacer>`에 컨테이너 속성을 썼다 | `unknown attribute gap on <spacer> (available attributes: grow, shrink, basis, span, self, order, style)` |
 | `<li>`에 배치 속성을 썼다 | `unknown attribute grow on <li> (available attributes: reveal)` |
 | 인라인 태그에 배치 속성을 썼다 | `<strong> takes no attributes (order)` |
 | 블록·`<text>`·`<li>` 안에 컨테이너를 썼다 | `only character data and inline tags are allowed inside <p> (<row> is not allowed)` |
 | `<ul>`/`<ol>`의 자식에 컨테이너를 썼다 | `<ul> cannot contain <row> (available tags: <li>)` |
+| `<grid>`에 `divider`를 썼다 | `unknown attribute divider on <grid> (available attributes: gap, align, justify, wrap, pad, cols, rows, …)` |
 | `<stack>`에 `gap`·`wrap`·`cols`·`rows`를 썼다 | `unknown attribute gap on <stack> (available attributes: align, justify, pad, w, h, min-w, min-h, max-w, max-h, ratio, grow, shrink, basis, span, self, order, at, x, y, style)` |
 
 값 해석(`core.Resolve`) — 값 어휘는 이 층이 소유한다. 진단은 문제가 된 **조각**을
@@ -419,6 +467,10 @@ slides/007_style_appearance.slide:8:24: warning: the "background" declaration in
 | `at`과 `x`/`y`를 함께 썼다 | `at cannot be combined with x (x is at …) — both set the position, so use only one (at is a 9-point anchor, x/y are absolute offsets)` |
 | `style` 선언에 콜론이 없다 | `` style declaration "width 100px" has no colon — write it as `property: value` `` |
 | `style` 선언에 값이 없다 | `style declaration "width:" has no value` |
+| `divider`와 `wrap`을 함께 썼다 | `divider cannot be combined with wrap on <row> — a line between children would hang at the end of a wrapped line; remove wrap or the divider` |
+| `divider`가 있는 컨테이너의 백분율 `gap` | `a <col> with a divider takes gap as a space token or a number, not a percentage ("5%")` |
+| `divider`가 있는 컨테이너의 자식에 `order` | `order cannot be used on a child of a <row> with a divider — the lines stay between children in document order; reorder the children in the source instead` |
+| `divider`에 그라디언트 | `a divider is one color — gradients are not supported on dividers` |
 | 배치 속성에 값이 없다 | `the w attribute needs a value (w="fill")` / `the gap attribute is empty (remove it to use the default)` |
 
 `style`의 allowlist 밖 프로퍼티는 **경고**다 (위 탈출구 절) — 에러가 아니므로 기본 빌드는

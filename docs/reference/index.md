@@ -25,6 +25,7 @@
   `style` 탈출구), [`<stack>`](soml/stack.md) (겹침 컨테이너 + 자식 배치 `at`·`x`/`y`),
   [`<shape>`](soml/shape.md) (`type` 16종 + 경로 `path` + 외관 8종 + 박스 속성),
   [`<image>`](soml/image.md) (`src`·`id`·`fit`·`alt` + 외관 7종 + 박스 속성),
+  [`bleed`](soml/bleed.md) (도형 · 그림의 그리는 상자를 스테이지 끝까지 — 배치는 그대로다),
   [`<table>`](soml/table.md) (`table`/`tr`/`th`/`td` + 프레임 `variant` + 셀 병합 2종·외관 5종),
   [`<chart>`](soml/chart.md) (`chart`/`point` + `type`·`unit`·`max`·`series`·`alt` — 값 층이
   도형·텍스트로 펼친다), [`<connector>`](soml/connector.md) (`from`·`to` + 경로 · 면 · 선 · 끝 표식 —

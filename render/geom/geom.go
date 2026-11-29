@@ -212,6 +212,15 @@ func collect(refs []Ref, slide *soml.Slide, node soml.Node, path []int, ctx plac
 		overlap: elem.Name == soml.StackElement,
 	}
 	for i, node := range elem.Children {
+		if elem.HasDividerBefore(i) {
+			// 구분선은 자식 사이에 끼운 흐름 안의 박스다 — 웹이 쓰는 자리(자식 i 앞)와 같은 자리에서 기대한다.
+			// 배치 판정에서는 빠진다 (Free · Overlap): 선은 컨테이너의 간격에 속하고, 자식이 넘치거나 겹치면
+			// 그 사고는 자식의 경고가 이미 말한다 — 선마다 같은 사고를 한 번 더 말하지 않는다.
+			refs = append(refs, Ref{
+				ID: web.DividerID(id, i), El: web.DividerEl, Tag: elem.AuthoredName(), Slide: slide.Index,
+				Source: slide.Source, Parent: id, Span: elem.NameSpan, Free: true, Overlap: true,
+			})
+		}
 		// 경로 규칙은 웹 렌더러가 소유한다 (web.ChildPath) — 식별자를 만드는 규칙과 같은
 		// 곳에 있어야 순회 셋의 자리가 어긋날 수 없다.
 		refs = collect(refs, slide, node, web.ChildPath(path, i), child)
@@ -542,3 +551,18 @@ func sameSize(got, want float64) bool { return math.Abs(got-want) < sizeEpsilon 
 
 // formatPx는 수치를 자릿수를 늘리지 않고 쓴다 (진단 메시지용).
 func formatPx(v float64) string { return strconv.FormatFloat(v, 'f', -1, 64) }
+
+// DrawnRect는 요소가 **그려지는** 상자다 — 잰 배치 상자를 확정 블리드(soml.Bleed.Extend)로 늘린 것이고, 블리드가
+// 없으면 배치 상자 그대로다.
+//
+// 지오메트리 표(Box.Rect)는 배치 상자를 그대로 둔다: 배치 진단(넘침 · 스테이지 이탈 · 겹침)은 흐름이 정한 자리를
+// 묻고, 블리드는 그 자리를 바꾸지 않는 선언이기 때문이다. 그리는 쪽(PPTX의 xfrm · 동일성 판정의 rect)만 이 함수를
+// 지난다 — 웹 렌더러는 이 패키지를 임포트할 수 없어 같은 soml 함수를 직접 부른다.
+func DrawnRect(stage soml.Stage, elem *soml.Element, r Rect) Rect {
+	bleed := elem.BleedOf()
+	if bleed == nil {
+		return r
+	}
+	x, y, w, h := bleed.Extend(r.X, r.Y, r.W, r.H, stage)
+	return Rect{X: x, Y: y, W: w, H: h}
+}

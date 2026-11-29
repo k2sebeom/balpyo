@@ -51,6 +51,9 @@ type Appearance struct {
 	// Enter는 확정된 등장이다 (motion.go) — `enter`를 가졌거나 `<slide enter>`를 물려받은 요소에만 실린다.
 	// Reveal과 같은 이유로 TextStyle 밖이다: 외관이 아니라 발표 순서다.
 	Enter *Entrance
+	// Bleed는 확정된 블리드 방향이다 (bleed.go) — `bleed`를 가진 `<shape>` · `<image>`에만 실린다. 외관이 아니라
+	// **그리는 자리**라 캐스케이드 · variant가 없다. 렌더러는 잰 배치 상자를 Bleed.Extend로 늘린 상자에 그린다.
+	Bleed *Bleed
 	// Connector는 확정된 연결선이다 (connector.go) — `<connector>`에만 채워진다. 렌더러는 잇는 두
 	// 상자의 잰 rect와 이 값으로 경로를 계산한다 (render/route).
 	Connector *ConnectorStyle

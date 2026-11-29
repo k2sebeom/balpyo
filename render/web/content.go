@@ -616,6 +616,9 @@ func contentCSS(feat features) string {
 	if feat.layout {
 		css += layoutCSS()
 	}
+	if feat.dividers {
+		css += dividerEngineCSS()
+	}
 	if feat.stack || feat.canvas {
 		// stack 규칙은 layoutCSS와 별도 절이다 — stack이나 canvas를 실제로 쓴 덱에만 나가
 		// 골든 불변을 지킨다 (stackCSS의 근거). 캔버스 스테이지가 stack과 같은 겹침 CSS를
@@ -744,6 +747,8 @@ type features struct {
 	tables bool
 	// connectors는 `<connector>`가 있는지다 (connectorCSS) — 연결선을 안 쓴 덱의 산출물이 움직이지 않는다.
 	connectors bool
+	// dividers는 구분선(`divider`)을 쓴 컨테이너가 있는지다 (dividerEngineCSS).
+	dividers bool
 	// entrances는 등장(`enter`)이 실린 요소가 있는지다 — 테마의 박자 변수(--balpyo-motion-duration)를 낸다.
 	entrances bool
 	// inverse는 색 매핑을 뒤집은 장이 있는지다 (inverseCSS).
@@ -794,6 +799,9 @@ func contentFeatures(deck *soml.Deck) features {
 				// 렌더러 쪽 절반이 이 판정이다.
 				if soml.FlowOf(elem.Name) == soml.FlowStack {
 					feat.stack = true
+				}
+				if c := elem.Container(); c != nil && c.Divider != nil {
+					feat.dividers = true
 				}
 			case soml.KindShape:
 				feat.shapes = true

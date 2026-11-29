@@ -1,0 +1,4 @@
+<!-- 단계 타일 하나 — 띠 위에 놓인다. -->
+<define name="step" params="label" description="One step tile with a label">
+  <shape type="rounded-rect" fill="surface" w="200" h="140" pad="md"><text align="center" anchor="center">{label}</text></shape>
+</define>

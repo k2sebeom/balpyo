@@ -162,7 +162,8 @@ func writeImage(b *strings.Builder, deck *soml.Deck, slide *soml.Slide, elem *so
 	if err != nil {
 		return fmt.Errorf("%s:%s <%s>: %w", slide.Source, elem.Span, elem.Name, err)
 	}
-	inkDecls, err := imageInkCSS(*style, deck.Theme)
+	// 블리드한 그림은 잰 박스를 받은 렌더에서 스테이지 끝까지 늘어난다 (bleed.go) — 그 틀이 fit 선언을 대신한다.
+	inkDecls, err := imageInkCSS(*style, deck.Theme, imageBleedCSS(deck, elem, ElementID(slide.Index, path)))
 	if err != nil {
 		return fmt.Errorf("%s:%s <%s>: %w", slide.Source, elem.Span, elem.Name, err)
 	}
@@ -225,10 +226,16 @@ func imageBoxCSS(style soml.ImageStyle, elem *soml.Element) ([]string, error) {
 // 속성은 선언을 **하나도** 내지 않는다 (soml.ImageStyle의 nil 계약): 그림은 자기 픽셀을
 // 가지므로 두 타깃의 암묵 기본값이 갈라지지 않는다 — 그래서 테마의 이미지 컴포넌트 기본값도
 // 비어 있다 (테마의 image.default).
-func imageInkCSS(style soml.ImageStyle, theme soml.Theme) ([]string, error) {
+//
+// frame은 블리드의 틀이다 (imageBleedCSS) — nil이 아니면 fit 선언 자리에 들어간다: 늘린 상자의 크기와 cover를 이미
+// 말하므로 fit 선언을 함께 내면 같은 프로퍼티가 두 번 나온다.
+func imageInkCSS(style soml.ImageStyle, theme soml.Theme, frame []string) ([]string, error) {
 	decls, err := imageFitCSS(style)
 	if err != nil {
 		return nil, err
+	}
+	if frame != nil {
+		decls = frame
 	}
 	if style.Border != nil && !style.Border.None {
 		color, err := colorValue(style.Border.Color, theme)

@@ -1,0 +1,8 @@
+<!-- 두 수치 사이에 세로선 하나 — 묶음 컴포넌트의 컨테이너 속성 하나로 그린다. -->
+<slide id="metrics">
+  <h2>Results</h2>
+  <metrics>
+    <metric value="95%">fewer manual steps</metric>
+    <metric value="4.5x">faster releases</metric>
+  </metrics>
+</slide>

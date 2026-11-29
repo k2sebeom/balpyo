@@ -1,0 +1,13 @@
+# slide 1 callout
+textbox "h1 s0.0"
+  ¶ start | "Emphasis "{heading 48pt b fg} · "callout"{heading 48pt b bg mark=accent1}
+# slide 2 wrap
+textbox "h1 s1.0"
+  ¶ start | "\u00a0Critical\u00a0"{heading 48pt b bg mark=accent5} · " uptime for critical infrastructure"{heading 48pt b fg}
+# slide 3 mixed
+textbox "h2 s2.0"
+  ¶ start | "Three marks"{heading 27pt b fg}
+textbox "p s2.1"
+  ¶ start | "A "{body 18pt fg} · "plain highlight"{body 18pt fg mark=accent4} · ", a "{body 18pt fg} · "quiet word"{body 18pt accent6 mark=accent4} · " and a "{body 18pt fg} · "callout with "{body 18pt bg mark=accent1} · "bold"{body 18pt b bg mark=accent1} · " inside"{body 18pt bg mark=accent1} · "."{body 18pt fg}
+textbox "p s2.2"
+  ¶ start | "Unknown names keep the default: "{body 18pt fg} · "typo"{body 18pt fg mark=accent4} · "."{body 18pt fg}

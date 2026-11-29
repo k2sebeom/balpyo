@@ -309,9 +309,24 @@ type textComponentsFile struct {
 
 // textMarkFile은 형광펜 절이다. 색은 **단색** 토큰 참조다 (변형 포함) — PPTX `a:highlight`가
 // 색 하나(`CT_Color`)만 담으므로 그라디언트는 에러다.
+//
+// Variants는 이름 붙은 형광펜이다 (`<mark variant="callout">`) — 문장 속 낱말 하나를 색 면에
+// 넣는 강조가 그 자리다. 한 벌이 정하는 것은 면 색(highlight)과 글자색(color) 둘뿐이다: 둘 다
+// 런의 성질이라 웹의 인라인 배경 · 글자색과 PPTX 런의 `a:highlight` · `a:solidFill`이 같은 그림을
+// 그린다. 여백 · 둥근 모서리는 받지 않는다 — PPTX 런 하이라이트는 글자 칸 그대로의 사각형이라
+// 그 값은 웹에서만 보이고, 한 타깃만 그리는 외관은 두 산출물의 외관을 갈라 놓는다.
 type textMarkFile struct {
-	Comment   string `json:"$comment"`
-	Highlight string `json:"highlight"`
+	Comment   string            `json:"$comment"`
+	Highlight string            `json:"highlight"`
+	Variants  []markVariantFile `json:"variants"`
+}
+
+// markVariantFile은 이름 붙은 형광펜 한 벌이다. 정하지 않은 필드는 아래 단의 값이 남는다 — 면은
+// text.mark.highlight, 글자색은 감싼 텍스트의 색이다.
+type markVariantFile struct {
+	Name      string  `json:"name"`
+	Highlight string  `json:"highlight"`
+	Color     *string `json:"color"`
 }
 
 type textRoleFile struct {
@@ -463,6 +478,13 @@ type imageVariant struct {
 	patch imagePatch
 }
 
+// markVariant는 이름 붙은 형광펜 하나다 (text.mark.variants). nil 필드는 정하지 않은 것이다.
+type markVariant struct {
+	name      string
+	highlight *soml.Color
+	color     *soml.Color
+}
+
 type components struct {
 	textRoles             map[soml.TextRole]soml.TextStyle
 	textComponentDefaults map[string]textPatch
@@ -478,6 +500,9 @@ type components struct {
 	code             codeComponents
 	// markHighlight는 `<mark>`의 형광펜 색이다 (text.mark.highlight). 테마가 정하지 않으면 nil이다.
 	markHighlight *soml.Color
+	// markVariants는 이름 붙은 형광펜이다 (text.mark.variants) — 선언 순서 그대로다 (모르는
+	// variant 경고가 나열하는 순서).
+	markVariants []markVariant
 	// connectorDefault · connectorVariants는 연결선 캐스케이드의 테마 단이다 (connector.go).
 	connectorDefault  connectorPatch
 	connectorVariants []connectorVariant
@@ -937,6 +962,31 @@ func componentsFromFile(file componentsFile, theme soml.Theme) (components, erro
 			return comps, declAt(err, atKey("text"), atKey("mark"), atKey("highlight"))
 		}
 		comps.markHighlight = &c
+	}
+	if m := file.Text.Mark; m != nil {
+		for _, v := range m.Variants {
+			entry := []declStep{atKey("text"), atKey("mark"), atKey("variants"), atEntry("name", v.Name)}
+			where := fmt.Sprintf("text.mark variant %q", v.Name)
+			variant := markVariant{name: v.Name}
+			if v.Highlight != "" {
+				c, err := themeColor(theme, where+" highlight", v.Highlight)
+				if c.IsGradient() {
+					err = fmt.Errorf("%s highlight %q cannot be a gradient — a highlight is one color (PPTX a:highlight holds a single color)", where, v.Highlight)
+				}
+				if err != nil {
+					return comps, declAt(err, append(entry, atKey("highlight"))...)
+				}
+				variant.highlight = &c
+			}
+			if v.Color != nil {
+				c, err := themeColor(theme, where+" color", *v.Color)
+				if err != nil {
+					return comps, declAt(err, append(entry, atKey("color"))...)
+				}
+				variant.color = &c
+			}
+			comps.markVariants = append(comps.markVariants, variant)
+		}
 	}
 
 	for _, v := range file.Text.Variants {

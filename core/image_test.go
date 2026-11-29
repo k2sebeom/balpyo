@@ -108,6 +108,9 @@ func TestResolveImageStyle(t *testing.T) {
 			soml.ImageStyle{Src: "assets/wide.png", Box: soml.Box{MaxHeight: ptr(soml.Px(240))}}},
 		{"ratio", "ratio", src + ` ratio="16:9"`,
 			soml.ImageStyle{Src: "assets/wide.png", Box: soml.Box{Ratio: &soml.Ratio{W: 16, H: 9}}}},
+		// 블리드 방향은 외관 밖이다 (Appearance.Bleed — TestResolveBleed가 값을 본다). 외관에 남기는 것은 fit 하나다:
+		// 블리드한 그림은 늘린 상자를 채운다.
+		{"bleed", "bleed", src + ` bleed="right"`, soml.ImageStyle{Src: "assets/wide.png", Fit: soml.FitCover}},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

@@ -305,7 +305,12 @@ variant, because it cuts the PPTX theme reference.
         "tracking": 0.1, "case": "upper" },
       { "name": "lead",   "size": 32 }
     ],
-    "mark": { "highlight": "tint(accent4, 75%)" }
+    "mark": {
+      "highlight": "tint(accent4, 75%)",
+      "variants": [
+        { "name": "callout", "highlight": "accent1", "color": "bg" }
+      ]
+    }
   },
   "shape": {
     "default": { "fill": "surface", "border": "1 solid muted", "radius": "md" },
@@ -354,7 +359,8 @@ variant, because it cuts the PPTX theme reference.
 | `text.roles[]` | `name` `font` `size` `weight` `lineHeight` `color` `align` `tracking` `case` |
 | `text.componentDefaults[]` | `tag` **or** `layout` + `slot`; then `size` `weight` `color` `tracking` `case` `font` `lineHeight` |
 | `text.variants[]` | `name` `size` `weight` `color` `tracking` `case` `font` `lineHeight` |
-| `text.mark` | `highlight` |
+| `text.mark` | `highlight` `variants` |
+| `text.mark.variants[]` | `name` `highlight` `color` |
 | `shape.default` | `fill` `border` `radius` |
 | `shape.variants[]` | `name` `fill` `border` `radius` `shadow` |
 | `image.default` | none — it must be `{}` |
@@ -427,6 +433,15 @@ no table variants in the file: `variant="striped"` is built into the language an
 - **`<mark>`** needs `text.mark.highlight`; without it any `<mark>` in a deck is an error
   (`<mark> needs a highlight color, and theme "corp" defines none — …`). On a dark theme,
   `shade(accent4, 55%)` (as in `ink`) keeps the light text readable.
+- **Mark variants** (`text.mark.variants`) are named highlights a deck picks with
+  `<mark variant="callout">` — a word boxed in colour inside a sentence. Each sets the fill
+  (`highlight`, one colour, no gradient; omitted = `text.mark.highlight`) and the text colour on
+  it (`color`; omitted = the surrounding text). Both stay token references (`a:highlight` +
+  `a:solidFill` `schemeClr` in PPTX) and the box wraps with the line. There is **no padding or
+  radius**: a PPTX run highlight is the glyph cell, so a `pad` key is an unknown-key error — deck
+  authors put `&#160;` at both ends inside the mark instead. The built-in themes define
+  `callout` (`accent1` fill, `bg` text); an unknown name is a warning that falls back to the
+  plain highlight. Check ≥ 4.5:1 between each variant's `color` and `highlight`.
 - **`connector`** sets the cascade for `<connector>`: inline > variant > `connector.default`.
   `line` is one colour (no gradient, no `none`); `start`/`end` are `none`, `arrow`, or `dot`.
   With no default `line`, a connector without an inline `line=` is a build error.
