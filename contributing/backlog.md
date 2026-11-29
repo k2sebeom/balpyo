@@ -20,10 +20,11 @@
 
 - [테마] **구조 컴포넌트의 나머지 (#130, ADR 0095).** 파서(`soml.ParseComponent` · `ParseWith`), 어휘
   로드(`core.LoadComponents` — 테마 · 프로젝트 `components/`, `extends` 병합, 설치 검사), 펼침(`soml.Expand` —
-  구간의 `Span.Origin`으로 진단이 정의 · 사용처를 함께 말한다)은 들어갔다. 남은 것: 파이프라인에서 어휘를
-  파싱 전에 읽고 `core.Resolve` 앞에서 펼치기, 테마에 없는 컴포넌트의 에러(어느 테마가 정의하는지),
-  `balpyo theme info`의 컴포넌트 목록, 레퍼런스와 덱 스킬. 이슈의 정의 스케치는 `<shape>` 안에 `<image>`를 넣는데 지금 어휘에서 불가능하다 — 예제는
-  `<stack>`으로 쓴다.
+  구간의 `Span.Origin`으로 진단이 정의 · 사용처를 함께 말한다), 파이프라인 연결(`LoadDeck`이 어휘를 파싱 전에
+  읽고 `core.Resolve` 앞에서 펼친다 — 픽스처 `24_components`), 테마에 없는 컴포넌트의 에러(어느 테마가
+  정의하는지 — `Components.WithElsewhere`)는 들어갔다. 남은 것: `balpyo theme info`의 컴포넌트 목록,
+  레퍼런스와 덱 스킬. 이슈의 정의 스케치는 `<shape>` 안에 `<image>`를 넣는데 지금 어휘에서 불가능하다 —
+  예제는 `<stack>`으로 쓴다.
 - [진단] **`build`는 배치 검사를 하지 않는다는 안내.** `balpyo build`(`--check-layout` 없이)는 배치 오류가
   있어도 조용히 성공한다. 문서에는 있지만 처음 쓰는 저자가 깨진 덱을 낸다 — 출력 끝에 한 줄 안내를
   고려한다.
