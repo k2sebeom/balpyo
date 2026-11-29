@@ -1,6 +1,7 @@
 package web
 
 import (
+	"encoding/base64"
 	"fmt"
 	"html"
 	"strings"
@@ -166,7 +167,8 @@ func writeImage(b *strings.Builder, deck *soml.Deck, slide *soml.Slide, elem *so
 		return fmt.Errorf("%s:%s <%s>: %w", slide.Source, elem.Span, elem.Name, err)
 	}
 	if style.Tint != nil {
-		tint, err := imageTintDecls(*style, asset.Key, deck.Theme)
+		index, _, _ := assetIndex(deck, asset.Key)
+		tint, err := imageTintDecls(*style, index, deck.Theme)
 		if err != nil {
 			return fmt.Errorf("%s:%s <%s>: %w", slide.Source, elem.Span, elem.Name, err)
 		}
@@ -299,7 +301,7 @@ func imageShadowDecl(shadow soml.ShadowToken) string {
 // imageTintDecls는 칠한 그림의 인라인 선언이다 — 바탕 색 · 마스크 그림 · 마스크 크기 (파일 머리 주석의 tint 절).
 // 테두리가 있으면 테두리 고리를 마스크 층으로 더한다: 층은 위에서부터 그림(내용 상자), 테두리 상자, 안쪽 여백
 // 상자이고, 둘째 층이 셋째 층을 빼서(subtract) 고리가 되고 첫째 층이 그 위에 더해진다(add).
-func imageTintDecls(style soml.ImageStyle, key string, theme soml.Theme) ([]string, error) {
+func imageTintDecls(style soml.ImageStyle, index int, theme soml.Theme) ([]string, error) {
 	color, err := colorValue(*style.Tint, theme)
 	if err != nil {
 		return nil, err
@@ -308,7 +310,7 @@ func imageTintDecls(style soml.ImageStyle, key string, theme soml.Theme) ([]stri
 	if style.Fit == soml.FitCover && boxHasSize(style.Box) {
 		size = "cover"
 	}
-	url := fmt.Sprintf("url(%s)", cssString(key))
+	url := fmt.Sprintf("var(%s)", tintMaskVar(index))
 	decls := []string{"background-color: " + color}
 	if style.Border == nil || style.Border.None {
 		return append(decls, "mask-image: "+url, "mask-size: "+size), nil
@@ -322,23 +324,41 @@ func imageTintDecls(style soml.ImageStyle, key string, theme soml.Theme) ([]stri
 		"mask-composite: add, subtract, add"), nil
 }
 
-// cssString은 CSS 문자열 리터럴이다 — 경로의 따옴표 · 역슬래시 · 줄바꿈을 이스케이프한다.
-func cssString(s string) string {
-	var b strings.Builder
-	b.WriteByte('"')
-	for _, r := range s {
-		switch r {
-		case '"', '\\':
-			b.WriteByte('\\')
-			b.WriteRune(r)
-		case '\n':
-			b.WriteString(`\a `)
-		default:
-			b.WriteRune(r)
+// tintMask는 칠한 그림이 쓰는 마스크 하나다 — 에셋 표의 자리와 그 바이트의 data URI.
+//
+// 마스크를 파일 경로(`url("assets/logo.png")`)로 가리키지 **않는다**: CSS 마스크 그림은 CORS 모드로 읽히므로
+// `file://`로 연 덱(이 산출물을 여는 가장 흔한 길)에서 브라우저가 그 요청을 막고 그림이 통째로 사라진다
+// (실측 — Chromium). data URI는 출처 검사를 받지 않는다. 같은 그림을 여러 번 칠해도 바이트가 한 번만 실리도록
+// 문서 머리의 변수 하나(tintMaskVar)에 담고 요소는 그 변수를 가리킨다.
+type tintMask struct {
+	index int
+	uri   string
+}
+
+func newTintMask(index int, asset soml.Asset) tintMask {
+	mime := "image/png"
+	switch asset.Format {
+	case soml.FormatJPEG:
+		mime = "image/jpeg"
+	case soml.FormatSVG:
+		mime = "image/svg+xml"
+	}
+	return tintMask{index: index, uri: "data:" + mime + ";base64," + base64.StdEncoding.EncodeToString(asset.Bytes)}
+}
+
+// tintMaskVar는 에셋 표의 index번째 그림의 마스크 변수 이름이다.
+func tintMaskVar(index int) string {
+	return fmt.Sprintf("--balpyo-image-mask-%d", index+1)
+}
+
+// assetIndex는 에셋 표에서 key의 자리다.
+func assetIndex(deck *soml.Deck, key string) (int, soml.Asset, bool) {
+	for i, asset := range deck.Assets {
+		if asset.Key == key {
+			return i, asset, true
 		}
 	}
-	b.WriteByte('"')
-	return b.String()
+	return 0, soml.Asset{}, false
 }
 
 // imageFitCSS는 `fit`의 CSS 선언이다 (파일 머리 주석의 표).
@@ -448,8 +468,14 @@ func imageCSS() string {
 }
 
 // imageTintCSS는 칠한 그림의 고정 선언이다 — 칠한 그림이 있는 덱에만 낸다 (imageCSS와 같은 근거).
-func imageTintCSS() string {
-	return `
+func imageTintCSS(masks []tintMask) string {
+	var b strings.Builder
+	b.WriteString("\n  /* Tint masks — the bytes of each tinted picture, once per picture (a CSS mask fetched from a file is\n     blocked on a deck opened from disk, a data URI is not). */\n  :root {\n")
+	for _, m := range masks {
+		fmt.Fprintf(&b, "    %s: url(\"%s\");\n", tintMaskVar(m.index), m.uri)
+	}
+	b.WriteString("  }\n")
+	return b.String() + `
   /* <image tint> paints the picture's shape in a theme color: the picture's own alpha is the mask and
      the background is the color variable (so an inverted slide's redeclared variables recolor it too).
      The picture's own pixels are pushed outside the content box, where <img> clips them, so only the

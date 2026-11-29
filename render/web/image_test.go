@@ -112,13 +112,14 @@ func TestImageTintCompilesToMask(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			out := renderString(t, imageDeck(t, fmt.Sprintf("<image %s %s/>", wideSrc, tc.decl)))
 			img := openTagOf(t, out, "s0.0")
-			for _, want := range []string{imageTintClass, `mask-image: url(&#34;assets/wide.png&#34;)`, tc.size} {
+			for _, want := range []string{imageTintClass, "mask-image: var(--balpyo-image-mask-1)", tc.size} {
 				if !strings.Contains(img, want) {
 					t.Errorf("칠한 그림에 %q가 없다: %s", want, img)
 				}
 			}
+			// 마스크는 파일 경로가 아니라 data URI 변수다 — 디스크에서 연 덱은 파일을 가리키는 CSS 마스크를 막는다.
 			// 고정 선언은 엔진 CSS에 있다 — 그림 자신의 픽셀은 내용 상자 밖으로 밀려 보이지 않는다.
-			for _, want := range []string{".balpyo-image-tint {", "object-position: -100000px -100000px", "mask-repeat: no-repeat", "mask-origin: content-box"} {
+			for _, want := range []string{`--balpyo-image-mask-1: url("data:image/png;base64,iVBOR`, ".balpyo-image-tint {", "object-position: -100000px -100000px", "mask-repeat: no-repeat", "mask-origin: content-box"} {
 				if !strings.Contains(out, want) {
 					t.Errorf("엔진 CSS에 %q가 없다", want)
 				}
@@ -142,7 +143,7 @@ func TestImageTintKeepsBorderAndShadow(t *testing.T) {
 	img := openTagOf(t, out, "s0.0")
 	for _, want := range []string{
 		"border-color: var(--balpyo-color-accent1)",
-		"linear-gradient(#000 0 0), linear-gradient(#000 0 0)",
+		"mask-image: var(--balpyo-image-mask-1), linear-gradient(#000 0 0), linear-gradient(#000 0 0)",
 		"mask-origin: content-box, border-box, padding-box",
 		"mask-composite: add, subtract, add",
 	} {
