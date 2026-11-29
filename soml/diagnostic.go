@@ -35,13 +35,25 @@ type Diagnostic struct {
 }
 
 // Errorf는 에러 진단을 만든다.
+//
+// 구간에 출처가 있으면(펼친 컴포넌트의 노드 — Span.Origin) file 대신 그 좌표의 파일을 가리키고, 문구
+// 끝에 다른 한쪽 자리를 붙인다: 정의 안의 노드면 사용처, 치환된 인자 값이면 정의 안의 자리. 진단을
+// 만드는 층(값 층 · 배치 검사)은 컴포넌트를 몰라도 된다.
 func Errorf(file string, span Span, format string, args ...any) Diagnostic {
-	return Diagnostic{Severity: SeverityError, File: file, Span: span, Message: fmt.Sprintf(format, args...)}
+	return newDiagnostic(SeverityError, file, span, fmt.Sprintf(format, args...))
 }
 
-// Warningf는 경고 진단을 만든다.
+// Warningf는 경고 진단을 만든다. 출처가 있는 구간의 규칙은 Errorf와 같다.
 func Warningf(file string, span Span, format string, args ...any) Diagnostic {
-	return Diagnostic{Severity: SeverityWarning, File: file, Span: span, Message: fmt.Sprintf(format, args...)}
+	return newDiagnostic(SeverityWarning, file, span, fmt.Sprintf(format, args...))
+}
+
+func newDiagnostic(severity Severity, file string, span Span, message string) Diagnostic {
+	if origin := span.Origin; origin != nil {
+		file = origin.File
+		message += origin.note()
+	}
+	return Diagnostic{Severity: severity, File: file, Span: span, Message: message}
 }
 
 // String은 `file:line:col: severity: message` 형태로 포맷한다 — 에디터가 클릭할 수 있는
