@@ -195,6 +195,13 @@ var docVocabularies = []docVocabulary{
 		Pattern: `unknown attribute [a-z-]+ on <h1>[^(]*\(available attributes: ([^)]+)\)`,
 		Sep:     ", ", Want: soml.ElementAttrs("h1"),
 	},
+	// 컴포넌트 사용처가 정의의 뿌리로 넘기는 속성은 자식 배치 속성 한 벌에 slot · enter를 더한 것이다
+	// (인자가 이 이름을 쓸 수 없는 이유이기도 하다). 배치 속성이 늘면 문서의 목록도 늘어야 한다.
+	{
+		Doc: "reference/soml/component.md", Vocab: "컴포넌트가 뿌리로 넘기는 배치 속성",
+		Pattern: "사용처에 적은 배치 속성 — ((?:`[a-z]+` ?)+) 가운데", Sep: " ",
+		Want: append(soml.ChildPlacementAttrs(), soml.SlotAttr, soml.EnterAttr),
+	},
 }
 
 // TestDocsVocabularyListsMatchCode는 등록된 자리마다 문서의 목록과 코드의 목록을 **집합으로**

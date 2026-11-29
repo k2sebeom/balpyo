@@ -28,8 +28,8 @@ those measured rects into EMU coordinates. Authors never touch coordinates.
 becomes the same kind of object, at the measured rect, with the same resolved appearance, in the
 same order. Where a line wraps inside a box is each engine's business — PPTX text bodies use
 `normAutofit`. Don't add fixes or tests whose goal is glyph/line-break/pixel parity. Themes are
-**design systems** (tokens + component defaults + variants + layout CSS), compiled to both CSS
-and the OOXML theme.
+**design systems** (tokens + component defaults + variants + layout CSS + structural components),
+compiled to both CSS and the OOXML theme.
 
 PDF rendering is out of scope (browser print covers it).
 
@@ -42,7 +42,8 @@ my-talk/
     001_title.slide      # file order = slide order (numeric prefix is sorting only)
     chapter/…            # subdirectories are chapters; `_`-prefixed files are ignored
   assets/…               # images referenced by <image src>
-  themes/<name>/         # optional local theme (theme.json, tokens.json, components.json, layouts/*.css)
+  components/…           # optional deck-local structural components (<define>), one per .slide file
+  themes/<name>/         # optional local theme (theme.json, tokens.json, components.json, layouts/*.css, components/*.slide)
 ```
 
 ```xml
@@ -61,6 +62,7 @@ Vocabulary (closed — unknown tags/attributes are diagnostics):
 - Text subset: `h1`–`h3`, `p`, `ul`/`ol`/`li`, `blockquote`, `pre`, `strong`, `em`, `code`, `a`, `br`, `span`, `mark`; `reveal` for stepwise appearance
 - Layout: `row`, `col`, `grid`, `spacer`, `stack` (overlap; `at`, `x`/`y`), plus a `style` escape hatch
 - `<shape>` (16 preset types + `type="path"` custom geometry; `fill` also takes `pattern(…)` hatches), `<image>` (`src` — PNG, JPEG or self-contained SVG; `id`, `fit`, `alt`), `<table>`/`tr`/`th`/`td`, `<chart>`/`<series>`/`<point>` (desugared into shapes + text, not a native chart part), `<connector>` (joins two measured boxes by `id`; drawn after the geometry pass)
+- Structural components: a theme's (or the project's) `components/*.slide` holds `<define name params>` with one body and an optional `<slot/>`; decks write the name as a tag, and `soml.Expand` turns it into ordinary vocabulary before `core.Resolve` (no fallback — a theme lacking a used component is an error)
 - Layouts (11): `content`, `title`, `section-divider`, `two-column`, `image-full`, `image-text`, `quote`, `code`, `stat`, `canvas`, `end` — each with named **slots** (`slot="title"` …) that become web `grid-area`s and PPTX `p:ph` placeholders
 - Built-in themes: `minimal` (default), `editorial`, `ink` (`core/themes/`). A theme name resolves to
   built-in ∪ project `themes/<name>/` ∪ installed `~/.balpyo/themes/<name>/` (`BALPYO_HOME`); `balpyo.json`
