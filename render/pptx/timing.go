@@ -95,7 +95,16 @@ func entranceObjects(slide *soml.Slide, rels *slideRels) []entranceObject {
 				out = append(out, entranceObject{entrance: &fade, shapeID: id, kind: soml.KindBlock, para: -1})
 			}
 		}
-		for _, child := range elem.Children {
+		dividers := rels.dividerIDs[elem]
+		for i, child := range elem.Children {
+			if elem.HasDividerBefore(i) && len(dividers) > 0 {
+				// 구분선은 컨테이너의 박스 안에 있으므로 컨테이너(또는 그 위)의 등장과 함께 나타난다 — 웹에서 선
+				// 박스가 컨테이너와 함께 움직이는 것과 같다. 자식 하나의 등장에는 속하지 않는다.
+				if current != nil {
+					out = append(out, entranceObject{entrance: current, shapeID: dividers[0], kind: soml.KindConnector, para: -1})
+				}
+				dividers = dividers[1:]
+			}
 			walk(child, current)
 		}
 	}
