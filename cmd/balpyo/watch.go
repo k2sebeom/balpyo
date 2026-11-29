@@ -72,6 +72,7 @@ func runWatch(ctx context.Context, args []string, stdout, stderr io.Writer) erro
 		OutDir:      *outDir,
 		Theme:       *theme,
 		ThemeHome:   themeHome(),
+		FontDir:     fontDir(),
 		Strict:      *strict,
 		CheckLayout: *checkLayout,
 	}

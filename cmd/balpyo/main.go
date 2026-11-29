@@ -169,6 +169,7 @@ func runBuild(args []string, stdout, stderr io.Writer) error {
 		OutDir:      *outDir,
 		Theme:       *theme,
 		ThemeHome:   themeHome(),
+		FontDir:     fontDir(),
 		Strict:      *strict,
 		CheckLayout: *checkLayout,
 	}
