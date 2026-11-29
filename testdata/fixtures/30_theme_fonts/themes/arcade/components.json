@@ -1,0 +1,9 @@
+{
+  "$comment": "제목 역할 둘의 굵기를 400으로 내린다. 실린 파일은 400 한 면뿐이라 700을 요청하면 브라우저가 굵기를 합성하는데, 내장 렌더러는 합성하지 않는다 — 이 픽스처는 실린 면 그대로를 두 엔진이 재는지 보려는 것이다.",
+  "text": {
+    "roles": [
+      { "name": "title",   "font": "heading", "size": 48, "weight": 400, "lineHeight": 1.3, "color": "fg", "align": "start" },
+      { "name": "heading", "font": "heading", "size": 32, "weight": 400, "lineHeight": 1.4, "color": "fg", "align": "start" }
+    ]
+  }
+}
