@@ -24,14 +24,16 @@
 **3이다.** 내장 테마는 v0.2.0에서 글꼴을 싣지 않는다 (사용자는 지금처럼 Noto를 설치한다 — 문서 그대로).
 
 - **무엇을:** 내장 · 예제 · 픽스처 테마가 적은 가족 전부 — Noto Sans · Serif · Sans Display(각 네 면), Sans Mono(두 면),
-  Sans · Sans Mono · Serif CJK KR(각 Regular · Bold). CJK는 모음 파일에서 KR 면 하나를 꺼낸 `.otf`다.
+  Sans · Sans Mono · Serif CJK KR(각 Regular · Bold). CJK는 모음 파일에서 KR 면 하나를 꺼낸 `.otf`다. 여기에 내장 렌더러의
+  엔진 테스트가 가족 이름으로 적는 Noto Sans CJK JP(Regular) 하나를 더한다 — 그 테스트는 HTML을 직접 쓰므로 같은
+  파일을 `@font-face`로 싣는다.
 - **어느 판:** Ubuntu 24.04의 `fonts-noto-core` · `-mono` 20201225, `fonts-noto-cjk` 20240730 — CI 리눅스 러너가 깔던 그
   파일이다. 원본의 sha256을 재생성 스크립트(`testdata/fonts/regenerate.py`)에 고정한다.
 - **서브셋:** fontTools(`pyftsubset`과 같은 서브셋터)로 저장소의 글(`cmd` · `core` · `internal` · `render` · `soml` ·
   `testdata` · `examples` 아래 글 파일)의 모든 글자와 고정 범위(ASCII · Latin-1 · 구두점 · 화살표 · 도형 · CJK 구두점 ·
   전각)를 남긴다. 레이아웃 표 · 이름 표 · 힌팅 · `hmtx` · `hhea` · OS/2 수치를 그대로 두고, 경계 상자 · 타임스탬프를 다시
   계산하지 않는다 — 남긴 글리프의 폭이 원본과 같다 (스크립트를 만들며 원본과 대조했다: 차이 0). 같은 원본은 같은
-  바이트를 낸다. 스무 파일 합계 약 3MB — LFS 없이 싣는다.
+  바이트를 낸다. 스물한 파일 합계 약 3.3MB — LFS 없이 싣는다.
 - **연결:** 측정하는 패키지의 `TestMain`이 `testfonts.Use()`를 부른다 — `BALPYO_FONT_DIR`이 비었으면 `testdata/fonts/`로
   정한다. 파이프라인이 이 변수를 읽으므로(옵션이 비었을 때) CLI의 모든 명령과 파이프라인을 직접 부르는 테스트, 그리고
   테스트가 띄우는 자식 프로세스가 같은 디렉토리를 쓴다. `make qa`도 같은 디렉토리로 잰다. `make showcase`는 붙이지 않는다
