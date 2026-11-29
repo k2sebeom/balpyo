@@ -103,7 +103,12 @@ Files that hold only placement are listed per layout: `<layout>.css` is flow mod
       { "layout": "stat",  "slot": "value", "size": 96, "weight": 700, "color": "accent5" },
       { "layout": "stat",  "slot": "label", "size": 28, "weight": 700 }
     ],
-    "mark": { "highlight": "tint(accent4, 70%)" },
+    "mark": {
+      "highlight": "tint(accent4, 70%)",
+      "variants": [
+        { "name": "callout", "highlight": "accent1", "color": "bg" }
+      ]
+    },
     "variants": [
       { "name": "kicker", "size": 17, "weight": 700, "color": "accent5", "tracking": 0.1, "case": "upper" },
       { "name": "lead",   "size": 30 }
@@ -421,7 +426,12 @@ align-content: start;
       { "layout": "stat",  "slot": "value", "size": 88, "weight": 700, "color": "accent1" },
       { "layout": "stat",  "slot": "label", "size": 28, "weight": 700 }
     ],
-    "mark": { "highlight": "shade(accent4, 55%)" },
+    "mark": {
+      "highlight": "shade(accent4, 55%)",
+      "variants": [
+        { "name": "callout", "highlight": "accent1", "color": "bg" }
+      ]
+    },
     "variants": [
       { "name": "kicker", "size": 18, "weight": 700, "color": "accent1", "tracking": 0.1, "case": "upper" },
       { "name": "lead",   "size": 32 }
@@ -742,7 +752,12 @@ align-content: start;
       { "layout": "stat",  "slot": "value", "size": 96, "weight": 700, "color": "accent1" },
       { "layout": "stat",  "slot": "label", "size": 28, "weight": 700 }
     ],
-    "mark": { "highlight": "tint(accent4, 75%)" },
+    "mark": {
+      "highlight": "tint(accent4, 75%)",
+      "variants": [
+        { "name": "callout", "highlight": "accent1", "color": "bg" }
+      ]
+    },
     "variants": [
       { "name": "kicker", "size": 18, "weight": 700, "color": "accent1", "tracking": 0.1, "case": "upper" },
       { "name": "lead",   "size": 32 }

@@ -205,6 +205,11 @@ func buildElementSpecs() map[string]elementSpec {
 			// 줄간격은 문단 절대값(spcPts)이라 두 타깃의 글줄이 갈라진다. 작은 런은 블록의 줄
 			// 박스 안에 앉으므로 그 근거가 성립하지 않는다 (`750+`의 작은 `+`).
 			spec.attrs = []string{"color", "weight", "size"}
+		case MarkElement:
+			// variant 하나만 연다 — 형광펜의 면 · 글자색은 테마가 이름 붙인 한 벌에서 온다. 색 값을
+			// 받는 속성(fill·color)을 열지 않는 이유: 강조색은 팔레트이고, 저자가 낱말마다 색을
+			// 고르면 덱이 팔레트를 잃는다. 이름의 해석과 진단은 값 층(core)의 것이다.
+			spec.attrs = []string{"variant"}
 		case BreakElement:
 			spec.model = modelVoid
 		}
