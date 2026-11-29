@@ -47,7 +47,13 @@ func (a rawAsset) read() ([]byte, error) { return fs.ReadFile(a.fsys, a.path) }
 // readThemeAssets는 dir/assets 아래 파일을 색인한다 (없으면 빈 표). 키는 테마 루트 기준
 // 상대 경로(`assets/bg.png`)다 — 선언이 그 이름으로 가리킨다.
 func readThemeAssets(fsys fs.FS, dir, owner string) (map[string]rawAsset, error) {
-	root := path.Join(dir, themeAssetDir)
+	return readThemeFiles(fsys, dir, themeAssetDir, owner)
+}
+
+// readThemeFiles는 dir/sub 아래 파일을 색인한다 — 그림(`assets/`)과 글꼴(`fonts/`)이 같은 규칙을 지난다:
+// 경로만 색인하고, 바이트는 선언이 가리킨 파일만 그때 읽는다.
+func readThemeFiles(fsys fs.FS, dir, sub, owner string) (map[string]rawAsset, error) {
+	root := path.Join(dir, sub)
 	if _, err := fs.Stat(fsys, root); err != nil {
 		if errors.Is(err, fs.ErrNotExist) {
 			return nil, nil

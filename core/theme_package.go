@@ -239,6 +239,8 @@ type fontTok struct {
 	EA      string `json:"ea"`
 	Generic string `json:"generic"`
 	Scheme  string `json:"scheme"`
+	// Files는 두 슬롯의 이름에 잇는 테마의 글꼴 파일이다 (theme_fonts.go). 선택이다.
+	Files *fontFilesTok `json:"files"`
 }
 
 type spaceTok struct {
@@ -536,6 +538,8 @@ type rawTheme struct {
 	slotLayouts map[string]string
 	// assets는 `assets/` 아래 파일의 색인이다 (테마 루트 기준 경로 → 자리 · 주인). 파일 단위로 병합된다.
 	assets map[string]rawAsset
+	// fonts는 `fonts/` 아래 파일의 색인이다 — assets와 같은 모양 · 같은 병합(파일 단위)이다.
+	fonts map[string]rawAsset
 	// defines는 `components/` 아래 구조 컴포넌트 정의 파일의 원문이다 (파일 이름순). 병합하지 않고
 	// 테마마다 따로 둔다 — 컴포넌트는 파일이 아니라 정의의 이름 단위로 대체되므로 파싱한 뒤에야
 	// 병합할 수 있다 (theme_components.go).
@@ -598,6 +602,9 @@ func readRawTheme(fsys fs.FS, dir string) (rawTheme, error) {
 	if raw.assets, err = readThemeAssets(fsys, dir, raw.manifest.Name); err != nil {
 		return raw, err
 	}
+	if raw.fonts, err = readThemeFiles(fsys, dir, themeFontDir, raw.manifest.Name); err != nil {
+		return raw, err
+	}
 	if raw.defines, err = readDefines(fsys, path.Join(dir, componentDir)); err != nil {
 		return raw, err
 	}
@@ -642,6 +649,12 @@ func buildThemePackage(raw rawTheme) (themePackage, error) {
 	if err := requireTokenWiring(tokens); err != nil {
 		return pkg, declIn("tokens.json", err)
 	}
+	// 글꼴 파일은 완전성 검사 **뒤**다 — 파일을 이을 토큰의 이름이 먼저 맞아야 한다.
+	faces, err := loadThemeFonts(raw.tokens.Font, raw.fonts)
+	if err != nil {
+		return pkg, declIn("tokens.json", err)
+	}
+	tokens.FontFaces = faces
 	pkg.tokens = tokens
 
 	comps, err := componentsFromFile(raw.components, tokens)
