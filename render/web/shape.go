@@ -773,9 +773,12 @@ func writeShape(b *strings.Builder, deck *soml.Deck, slide *soml.Slide, elem *so
 	text := geom.TextRect
 	// 잰 박스로 그리는 프리셋은 이 렌더가 그 박스를 알면 공식을 px로 평가한다 — 텍스트 영역도 같은 평가의
 	// 인셋이다 (잰 박스의 비율로 옮겨 같은 래퍼에 싣는다).
+	// 블리드가 있으면 그림 svg는 배치 상자 밖으로 스테이지 끝까지 늘어난다 (drawnBox) — 잰 박스로 그리는 공식 ·
+	// 무늬도 그 늘린 상자로 평가한다 (PPTX의 xfrm이 그 상자다).
+	drawn, bleedFrame := drawnBox(deck, elem, ElementID(slide.Index, path))
 	var ink *measuredInk
 	if geom.Space == spaceMeasured {
-		if box, ok := measuredBox(deck, ElementID(slide.Index, path)); ok && box.W > 0 && box.H > 0 {
+		if box, ok := drawn(); ok && box.W > 0 && box.H > 0 {
 			m := geom.Measured(box.W, box.H)
 			ink = &m
 			ink.boxW, ink.boxH = box.W, box.H
@@ -785,7 +788,7 @@ func writeShape(b *strings.Builder, deck *soml.Deck, slide *soml.Slide, elem *so
 	// 늘린 공간(정규 100×100)의 무늬는 타일까지 늘어난다 — 잰 박스를 알면 무늬를 그 늘림의 역으로 되돌린다.
 	patternScale := [2]float64{1, 1}
 	if geom.Space == spaceNormalized && style.Fill != nil && style.Fill.Pattern != nil {
-		if box, ok := measuredBox(deck, ElementID(slide.Index, path)); ok && box.W > 0 && box.H > 0 {
+		if box, ok := drawn(); ok && box.W > 0 && box.H > 0 {
 			patternScale = [2]float64{100 / box.W, 100 / box.H}
 		}
 	}
@@ -807,7 +810,7 @@ func writeShape(b *strings.Builder, deck *soml.Deck, slide *soml.Slide, elem *so
 	}
 	fmt.Fprintf(b, "<div class=%q %s=%q %s=%q%s%s>\n",
 		class, IDAttr, ElementID(slide.Index, path), ElAttr, elem.Name, enterAttr(elem), styleAttr(decls))
-	if err := writeShapeInk(b, geom, ink, patternScale, *style, deck.Theme, ElementID(slide.Index, path)); err != nil {
+	if err := writeShapeInk(b, geom, ink, patternScale, bleedFrame, *style, deck.Theme, ElementID(slide.Index, path)); err != nil {
 		return fmt.Errorf("%s:%s <%s>: %w", slide.Source, elem.Span, elem.Name, err)
 	}
 	// 백분율 인셋 프리셋은 텍스트를 그 사각형에 담는 래퍼를 하나 더 갖는다 —
@@ -837,11 +840,13 @@ func writeShape(b *strings.Builder, deck *soml.Deck, slide *soml.Slide, elem *so
 // 기본이 `aria-hidden`인 이유: 그림은 장식이고 내용은 안의 텍스트다. 스크린 리더가 읽을 것이
 // 없는 요소를 접근성 트리에 남기면 도형마다 빈 그래픽이 읽힌다. **저자의 `alt`이 그 판단의
 // 예외를 선언한다** — 그러면 같은 자리가 `role="img" aria-label`이 된다 (inkAccessAttrs).
-func writeShapeInk(b *strings.Builder, geom shapeGeometry, ink *measuredInk, patternScale [2]float64, style soml.ShapeStyle, theme soml.Theme, id string) error {
+func writeShapeInk(b *strings.Builder, geom shapeGeometry, ink *measuredInk, patternScale [2]float64, frame []string, style soml.ShapeStyle, theme soml.Theme, id string) error {
 	decls, defs, err := shapeInkCSS(style, theme, id, patternScale)
 	if err != nil {
 		return err
 	}
+	// 블리드의 틀(bleedFrame)은 엔진 CSS의 `left/top/width/height`(박스를 덮는다)를 인라인으로 덮는다.
+	decls = append(decls, frame...)
 	if geom.Space == spacePixel {
 		fmt.Fprintf(b, "<svg class=%q%s%s>", shapeInkClass, inkAccessAttrs(style.Alt), styleAttr(decls))
 		b.WriteString(defs)

@@ -164,7 +164,10 @@ func writePicShape(b *strings.Builder, deck *soml.Deck, slide *soml.Slide, elem 
 		}
 		embedExt = fallbackExt
 	}
-	spec, err := picSpec(shapeID, elem.Name+" "+id, box.Rect, *style, asset, rels.mediaID(mediaTarget(n, embedExt)))
+	// 블리드한 그림은 배치 상자를 스테이지 끝까지 늘린 상자에 그려진다 (geom.DrawnRect). 확정 fit이 cover이므로
+	// 크롭이 늘린 상자의 비율에서 다시 계산된다.
+	rect := geom.DrawnRect(deck.Stage, elem, box.Rect)
+	spec, err := picSpec(shapeID, elem.Name+" "+id, rect, *style, asset, rels.mediaID(mediaTarget(n, embedExt)))
 	if err != nil {
 		return fmt.Errorf("%s:%s <%s>: %w", slide.Source, elem.Span, elem.Name, err)
 	}

@@ -303,8 +303,8 @@ func needsGeometry(deck *soml.Deck, targets []render.Target, checkLayout bool) b
 		return false
 	}
 	if checkLayout || deckHasConnectors(deck) || deckHasMeasuredInk(deck) {
-		// 연결선의 끝점과 잰 박스로 그리는 도형(cube · 괄호)의 그림은 잰 rect에서 나오므로 HTML만 내는
-		// 빌드도 잰다.
+		// 연결선의 끝점, 잰 박스로 그리는 도형(cube · 괄호)의 그림, 블리드의 그리는 상자는 잰 rect에서 나오므로
+		// HTML만 내는 빌드도 잰다.
 		return true
 	}
 	for _, target := range targets {
@@ -327,7 +327,8 @@ func deckHasConnectors(deck *soml.Deck) bool {
 	return false
 }
 
-// deckHasMeasuredInk는 잰 박스로 그림을 그리는 도형이 있는지다 (web.ShapeDrawnFromMeasuredBox).
+// deckHasMeasuredInk는 잰 박스로 그림을 그리는 요소가 있는지다 — 잰 박스로 그리는 도형(web.ShapeDrawnFromMeasuredBox)과
+// 블리드를 가진 도형 · 그림이다.
 func deckHasMeasuredInk(deck *soml.Deck) bool {
 	var walk func(nodes []soml.Node) bool
 	walk = func(nodes []soml.Node) bool {
@@ -337,6 +338,10 @@ func deckHasMeasuredInk(deck *soml.Deck) bool {
 				continue
 			}
 			if s := elem.ShapeStyle(); s != nil && web.ShapeDrawnFromMeasuredBox(*s) {
+				return true
+			}
+			if elem.BleedOf() != nil {
+				// 블리드의 그리는 상자는 잰 배치 상자를 스테이지 끝까지 늘린 것이다.
 				return true
 			}
 			if walk(elem.Children) {

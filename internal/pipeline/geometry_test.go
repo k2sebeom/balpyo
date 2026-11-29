@@ -247,6 +247,24 @@ func TestBuildCheckLayoutIsQuietOnAFittingDeck(t *testing.T) {
 	}
 }
 
+// 블리드의 그리는 상자는 잰 배치 상자에서 나오므로 html 타깃만 내는 빌드도 잰다 — 재지 않으면 웹이 늘리지 못한
+// 채 배치 상자에 그린다.
+func TestBuildHTMLOnlyMeasuresABleedingDeck(t *testing.T) {
+	noBrowser(t)
+	measurer := &recordingMeasurer{err: errors.New("잰 척했다")}
+	dir := project(t, map[string]string{"slides/001_band.slide": `<slide id="band">
+  <shape type="rect" fill="accent1" w="fill" h="72" bleed="x"/>
+</slide>`})
+	_, err := pipeline.Build(pipeline.Options{
+		ProjectDir: dir,
+		Targets:    []render.Target{render.TargetHTML},
+		Measurer:   measurer,
+	})
+	if err == nil || measurer.calls != 1 {
+		t.Fatalf("블리드가 있는 html 전용 빌드가 재지 않았다 (호출 %d회, 에러 %v)", measurer.calls, err)
+	}
+}
+
 // 두 타깃을 함께 빌드하면 웹 렌더 → 지오메트리 → PPTX 순으로 돌고, 측정 결과가 결과에 남는다.
 func TestBuildPPTXRunsGeometryPass(t *testing.T) {
 	testkit.RequireChromium(t)
