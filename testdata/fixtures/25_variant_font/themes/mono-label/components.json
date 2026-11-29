@@ -1,0 +1,14 @@
+{
+  "text": {
+    "$comment": "슬롯 기본값은 이름 단위 한 벌이라 minimal의 크기 · 굵기 · 색을 다시 적는다. dense는 글꼴 없이 줄높이만 바꾼다 — 줄높이는 역할의 것을 덮는다.",
+    "componentDefaults": [
+      { "layout": "stat", "slot": "value", "font": "heading", "size": 96, "weight": 700, "color": "accent1", "lineHeight": 1.0 },
+      { "layout": "stat", "slot": "label", "font": "mono", "size": 28, "weight": 700 }
+    ],
+    "variants": [
+      { "name": "kicker", "font": "mono", "size": 18, "weight": 700, "color": "accent1", "tracking": 0.1, "case": "upper" },
+      { "name": "label", "font": "mono", "size": 16, "color": "muted" },
+      { "name": "dense", "lineHeight": 1.1 }
+    ]
+  }
+}

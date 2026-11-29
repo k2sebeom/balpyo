@@ -1,0 +1,12 @@
+<!-- 흐름 배치의 variant 글꼴 · 줄높이. 키커와 라벨은 본문 · 캡션 역할을 유지한 채 mono를 받고, dense
+     문단은 글꼴 없이 줄높이만 1.1로 덮는다 — 여러 줄로 감기는 문단이어야 줄높이가 잰 박스 높이에 드러난다. -->
+<slide id="labels">
+  <text variant="kicker">Release 2.4</text>
+  <h2>무엇이 바뀌었나</h2>
+  <p variant="dense">테마가 글꼴 토큰 이름으로 variant의 서체를 정한다. 저자는 슬라이드마다 역할을 바꿔 적지 않고, 테마를 갈면 라벨의 서체도 함께 바뀐다. 이 문단은 줄높이만 좁힌 variant라 다른 본문보다 촘촘하다.</p>
+  <row gap="md">
+    <text role="caption" variant="label">build 1842</text>
+    <text role="caption" variant="label">2026-11-29</text>
+    <text role="caption">본문 글꼴의 캡션</text>
+  </row>
+</slide>
