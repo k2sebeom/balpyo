@@ -955,6 +955,8 @@ func attrExample(name string) string {
 		return "db"
 	case "fill":
 		return "surface"
+	case "tint":
+		return "fg"
 	case "border":
 		return "1 solid muted"
 	case "radius":
