@@ -1,0 +1,4 @@
+<!-- 타임라인 — 시점들이 같은 폭으로 나란히 선다. -->
+<define name="timeline">
+  <row gap="md" align="start"><slot/></row>
+</define>

@@ -1,0 +1,14 @@
+{
+  "text": {
+    "variants": [
+      { "name": "step-label", "size": 24, "weight": 700, "color": "accent1" },
+      { "name": "year-tag", "size": 16, "weight": 700, "color": "muted" }
+    ]
+  },
+  "shape": {
+    "variants": [
+      { "name": "icon-tile", "fill": "surface", "radius": "lg" },
+      { "name": "marker", "fill": "accent1" }
+    ]
+  }
+}

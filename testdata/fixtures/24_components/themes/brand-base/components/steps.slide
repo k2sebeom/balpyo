@@ -1,0 +1,4 @@
+<!-- 단계 묶음 — 사용처의 <step>들이 slot 자리에 한 줄로 선다. -->
+<define name="steps">
+  <row gap="lg" align="start"><slot/></row>
+</define>
