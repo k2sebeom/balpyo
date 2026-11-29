@@ -20,7 +20,7 @@ balpyo watch --project examples/decks/quarterly-review       # http://127.0.0.1:
 
 | 테마 | 성격 |
 |---|---|
-| [`harbor`](themes/harbor) | 차가운 회색 바탕에 흰 카드, 굵은 제목, 위 왼쪽에서 시작하는 표지. 아무것도 물려받지 않는다 |
+| [`harbor`](themes/harbor) | 차가운 회색 바탕에 흰 카드, 굵은 제목, 위 왼쪽에서 시작하는 표지. 구조 컴포넌트 넷(`<steps>`/`<step>` · `<timeline>`/`<milestone>` — `components/`)을 정의한다: 쓰는 법은 테마의 README에 있고, 그것을 쓴 덱은 harbor로만 빌드된다. 아무것도 물려받지 않는다 |
 | [`aurora`](themes/aurora) | 한밤의 남색 바탕, Noto Sans Display 제목, 왼쪽 가운데의 표지. 표지 · 구역 표지 · 마무리 장의 배경이 테마가 가진 오로라 그림(`assets/`)이다. 아무것도 물려받지 않는다 |
 
 테마는 덱 프로젝트의 `themes/<이름>/`에 두면 쓸 수 있다:

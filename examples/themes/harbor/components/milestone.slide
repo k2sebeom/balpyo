@@ -1,0 +1,12 @@
+<!-- One point on a timeline: a marker on a rail, the year, and what happened (the use site's
+     children). Each milestone draws its own piece of the rail, so the pieces line up into one line. -->
+<define name="milestone" params="year">
+  <col gap="sm" grow="1" basis="0">
+    <row gap="xs" align="center">
+      <shape type="ellipse" variant="marker" w="20" h="20"/>
+      <shape type="rect" variant="rail" h="4" grow="1"/>
+    </row>
+    <text variant="year-tag">{year}</text>
+    <text><slot/></text>
+  </col>
+</define>

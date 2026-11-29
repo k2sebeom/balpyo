@@ -1,0 +1,4 @@
+<!-- A timeline: the <milestone> children written at the use site stand side by side, equally wide. -->
+<define name="timeline">
+  <row gap="md" align="start"><slot/></row>
+</define>
