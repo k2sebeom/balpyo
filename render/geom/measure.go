@@ -233,6 +233,17 @@ func (s *Session) Measure(deck *soml.Deck, htmlPath string) (*Geometry, error) {
 	if err := s.Open(htmlPath); err != nil {
 		return nil, err
 	}
+	probes := ThemeFontProbes(deck.Theme)
+	appeared, err := s.awaitThemeFonts(probes)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", htmlPath, err)
+	}
+	if appeared {
+		// 기다리는 동안 나타난 글꼴로 다시 배치한다 — 처음 연 문서의 글은 대체 면으로 잡혔을 수 있다.
+		if err := s.Open(htmlPath); err != nil {
+			return nil, err
+		}
+	}
 	var m measurement
 	if err := s.Eval(measureExpr(), &m); err != nil {
 		return nil, fmt.Errorf("cannot read the geometry of %s: %w", htmlPath, err)
@@ -244,7 +255,7 @@ func (s *Session) Measure(deck *soml.Deck, htmlPath string) (*Geometry, error) {
 		return nil, fmt.Errorf("%s: %w", htmlPath, err)
 	}
 	// 글꼴은 좌표를 읽은 **같은 문서**에서 묻는다 — 그 좌표를 만든 글꼴 해석이 이 문서의 것이다.
-	missing, err := s.MissingFonts(ThemeFontProbes(deck.Theme))
+	missing, err := s.MissingFonts(probes)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", htmlPath, err)
 	}

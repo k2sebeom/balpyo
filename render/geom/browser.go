@@ -152,6 +152,8 @@ func executableInfo(path string, mode os.FileMode, goos string) error {
 type Session struct {
 	ctx     context.Context
 	cancels []context.CancelFunc
+	// fontsSettled는 이 세션이 테마 글꼴을 이미 한 번 기다렸는지다 (awaitThemeFonts).
+	fontsSettled bool
 }
 
 // Launch는 브라우저를 띄운다. bin이 비면 LookChromium으로 찾는다. 정리는 호출자가 Close로 한다.

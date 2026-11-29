@@ -50,23 +50,6 @@ func (s *Session) MissingFonts(probes []FontProbe) ([]string, error) {
 	if len(probes) == 0 {
 		return nil, nil
 	}
-	missing, err := s.missingFontsOnce(probes)
-	if err != nil || len(missing) == 0 {
-		return missing, err
-	}
-	// 없다는 답은 한 번 더 묻는다. 막 띄운 브라우저는 시스템 글꼴 목록을 아직 다 읽지 않아(윈도우의
-	// DirectWrite가 그렇다) 설치된 글꼴도 대체 면으로 그린 첫 답을 낼 수 있다 — 그 답 하나로 경고하면
-	// 같은 기계 · 같은 입력의 빌드가 때때로만 경고한다. 정말 없는 글꼴은 다시 물어도 없으므로 경고는
-	// 그대로 나고, 비용은 그 경우의 짧은 기다림 하나다.
-	time.Sleep(fontRetryDelay)
-	return s.missingFontsOnce(probes)
-}
-
-// fontRetryDelay는 "없다"는 첫 답 뒤 다시 묻기 전의 기다림이다.
-const fontRetryDelay = 500 * time.Millisecond
-
-// missingFontsOnce는 탐침을 한 번 붙여 그 자리에서 판정한다.
-func (s *Session) missingFontsOnce(probes []FontProbe) ([]string, error) {
 	specs := make([]fontSpec, len(probes))
 	for i, p := range probes {
 		specs[i] = fontSpec{Stack: quoteFamily(p.Family), Sample: p.Sample}
@@ -235,4 +218,43 @@ func FontDiagnostics(theme soml.Theme, missing []string) soml.Diagnostics {
 			theme.Name, family, strings.Join(slots, ", ")))
 	}
 	return diags
+}
+
+// fontSettleTimeout은 측정 전에 테마 글꼴이 쓰일 수 있게 되기를 기다리는 한도다.
+const fontSettleTimeout = 3 * time.Second
+
+// fontSettlePoll은 그 기다림 동안 다시 묻는 간격이다.
+const fontSettlePoll = 250 * time.Millisecond
+
+// awaitThemeFonts는 **재기 전에** 테마 글꼴이 이 브라우저에서 쓰일 수 있게 되기를 기다린다. 기다리는
+// 동안 글꼴이 나타났으면 true다 — 문서를 다시 열어야 한다 (이미 배치된 글은 대체 면으로 잡혔을 수 있다).
+//
+// 막 띄운 브라우저는 시스템 글꼴 목록을 다 읽기 전에 첫 문서를 배치할 수 있다 (윈도우의 DirectWrite가
+// 그렇다). 그때 재면 설치된 글꼴도 대체 면으로 재고, 같은 기계 · 같은 입력의 빌드가 때때로만 다른 좌표와
+// 경고를 낸다. 그래서 재기 전에 묻고, 없다는 답이면 잠시 다시 묻는다. 정말 없는 글꼴은 한도까지 없고,
+// 그때는 기다린 뒤 그대로 재고 경고한다 (MissingFonts — 경고는 잰 문서의 답이다).
+//
+// 기다림은 세션마다 한 번이다: 그 뒤 브라우저의 글꼴 목록은 다 읽혀 있고, 같은 세션으로 여러 번 재는
+// 쪽(dev 서버)이 없는 글꼴 때문에 다시 빌드할 때마다 기다리지 않게 한다.
+func (s *Session) awaitThemeFonts(probes []FontProbe) (appeared bool, err error) {
+	if s.fontsSettled || len(probes) == 0 {
+		return false, nil
+	}
+	s.fontsSettled = true
+	missing, err := s.MissingFonts(probes)
+	if err != nil || len(missing) == 0 {
+		return false, err
+	}
+	deadline := time.Now().Add(fontSettleTimeout)
+	for time.Now().Before(deadline) {
+		time.Sleep(fontSettlePoll)
+		missing, err = s.MissingFonts(probes)
+		if err != nil {
+			return false, err
+		}
+		if len(missing) == 0 {
+			return true, nil
+		}
+	}
+	return false, nil
 }
