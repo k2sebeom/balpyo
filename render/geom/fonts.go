@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"strings"
+	"time"
 
 	"github.com/chromedp/cdproto/cdp"
 	"github.com/chromedp/cdproto/css"
@@ -49,6 +50,23 @@ func (s *Session) MissingFonts(probes []FontProbe) ([]string, error) {
 	if len(probes) == 0 {
 		return nil, nil
 	}
+	missing, err := s.missingFontsOnce(probes)
+	if err != nil || len(missing) == 0 {
+		return missing, err
+	}
+	// 없다는 답은 한 번 더 묻는다. 막 띄운 브라우저는 시스템 글꼴 목록을 아직 다 읽지 않아(윈도우의
+	// DirectWrite가 그렇다) 설치된 글꼴도 대체 면으로 그린 첫 답을 낼 수 있다 — 그 답 하나로 경고하면
+	// 같은 기계 · 같은 입력의 빌드가 때때로만 경고한다. 정말 없는 글꼴은 다시 물어도 없으므로 경고는
+	// 그대로 나고, 비용은 그 경우의 짧은 기다림 하나다.
+	time.Sleep(fontRetryDelay)
+	return s.missingFontsOnce(probes)
+}
+
+// fontRetryDelay는 "없다"는 첫 답 뒤 다시 묻기 전의 기다림이다.
+const fontRetryDelay = 500 * time.Millisecond
+
+// missingFontsOnce는 탐침을 한 번 붙여 그 자리에서 판정한다.
+func (s *Session) missingFontsOnce(probes []FontProbe) ([]string, error) {
 	specs := make([]fontSpec, len(probes))
 	for i, p := range probes {
 		specs[i] = fontSpec{Stack: quoteFamily(p.Family), Sample: p.Sample}
@@ -102,8 +120,11 @@ func (s *Session) platformFonts(specs []fontSpec) ([][]*css.PlatformFontUsage, e
   }
   // 붙인 탐침을 배치시킨 뒤 묻는다 — 배치 전의 노드는 그린 면이 없어 빈 목록이 온다. 새 이름이
   // 글꼴 적재를 시작했으면 그것도 끝나야 대체 면이 아니라 그 면으로 그려진다.
+  // 배치만 강제하고 묻으면 그린 면이 아직 없는 노드가 남을 수 있다 — 두 프레임을 그린 뒤 묻는다.
   void document.body.offsetWidth;
-  return document.fonts.ready.then(() => true);
+  return document.fonts.ready
+    .then(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))))
+    .then(() => true);
 })()`, payload, fontProbeClass)
 	remove := fmt.Sprintf(`document.querySelectorAll(%q).forEach((el) => el.remove())`, "."+fontProbeClass)
 
