@@ -59,6 +59,8 @@ minimal/
 │   ├── content.css       # 레이아웃 배치 CSS (흐름 모드)
 │   ├── content.slots.css #   같은 레이아웃의 슬롯 영역 CSS (슬롯 모드 — 선택)
 │   └── ...               #   theme.json의 layouts에 적힌 이름마다 .css 하나
+├── components/           # 구조 컴포넌트 — 파일 하나에 <define> 하나, 덱이 태그로 쓴다 (선택)
+│   └── step.slide
 ├── assets/               # 테마가 소유한 그림 — 배경 · 로고 · 슬라이드가 theme:으로 쓰는 그림 (선택, 배경 · 로고는 PNG · JPEG)
 └── README.md             # 덱 저자에게 쓰는 글 — 쓰임새 · 어울리는 덱 · variant와 그림의 의도 (선택)
 ```
@@ -72,6 +74,7 @@ minimal/
 | `tokens.json` | **값의 이름표** — `accent1`·`md`·`heading`이 무슨 값인가 | 아래 (값은 [외관 속성](appearance.md)) |
 | `components.json` | **역할과 variant의 외관** — `role="body"`가 몇 px인가, 코드 토큰이 무슨 색인가 | [외관 속성](appearance.md) |
 | `layouts/*.css` | **자리** — 레이아웃 하나가 자식을 어떻게 놓는가 | [레이아웃과 슬롯](layouts.md) |
+| `components/*.slide` | **짜임** — 덱이 쓸 수 있는 새 태그와, 그것이 펼쳐질 기존 어휘의 마크업 (선택) | [구조 컴포넌트](soml/component.md) |
 
 로더는 파일 사이의 **교차 대조**를 빌드 시점에 한다: `layouts/`의 `*.css` 이름 집합이
 `theme.json`의 `layouts` 선언과 **양방향으로** 같아야 하고(선언했는데 파일이 없어도, 파일이
@@ -499,6 +502,7 @@ minimal"), 테마를 프로젝트 파일시스템 안에서만 읽으므로 `..`
 |---|---|---|
 | **이름** | 색·폰트·공간·반경·그림자 토큰, 텍스트 역할, 태그·슬롯 기본값, `variant`, 코드 토큰(`class`), 크롬 선언(`kind`) | 그 **한 벌이 통째로** 자식 것이다 (부모의 나머지 필드는 남지 않는다) |
 | **필드** | 이름이 없는 절 — `shape.default`·`image.default`·`connector.default`, 표의 `cell`·`header`·`stripe`, `code.tabSize`, `text.mark` | 적은 필드만 갈리고 나머지는 물려받는다 (빈 문자열·0은 "정하지 않음"이다) |
+| **이름** | 구조 컴포넌트 (`components/*.slide`의 `<define name>`) | 그 **정의 하나가 통째로** 자식 것이다 — 파일 이름과 무관하다 ([구조 컴포넌트](soml/component.md#어휘는-어디서-오는가)) |
 | **파일** | `layouts/<이름>.css`, `layouts/<이름>.slots.css`, `assets/` 아래 그림 | 그 **파일 하나가** 자식 것이다. 두지 않은 파일은 부모 것이 그대로 실린다 |
 | **목록** | `theme.json`의 `layouts` · `backgrounds` | 적으면 그 목록이 이기고, 적지 않으면 부모의 것을 물려받는다 |
 

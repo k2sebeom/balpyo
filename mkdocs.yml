@@ -36,6 +36,7 @@ nav:
       - SOML — connector: reference/soml/connector.md
       - SOML — enter · transition: reference/soml/enter.md
       - SOML — note: reference/soml/note.md
+      - SOML — 구조 컴포넌트: reference/soml/component.md
       - 외관 속성: reference/appearance.md
       - 레이아웃 카탈로그: reference/layouts.md
       - 테마 패키지: reference/theme.md
