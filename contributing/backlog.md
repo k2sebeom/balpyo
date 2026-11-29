@@ -23,8 +23,6 @@
   고려한다.
 - [테마] **`components.json`의 필드 목록을 레퍼런스에.** variant·componentDefaults가 받는 필드가 문서에
   없어서 시도와 에러로 알아냈다.
-- [테마] **variant·슬롯 기본값의 `font`/`lineHeight`.** 지금은 테마만으로 stat·quote 슬롯을 제목 서체로 바꿀
-  수 없어 저자가 슬라이드마다 `role="heading"`을 적는다.
 - [테마] **`tint()`가 채도를 유지한다는 경고를 테마 skill에.** 채도 높은 강조색의 tint가 형광색이 된다 —
   `appearance.md`에만 있다.
 - [작성] **챕터의 실체.** 하위 디렉토리는 지금 정렬 순서만 바꾼다 (PPTX `p14:sectionLst`도, 뷰어 오버뷰

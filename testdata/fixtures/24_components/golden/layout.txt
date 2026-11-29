@@ -1,0 +1,46 @@
+# slide 1 steps
+textbox "h2 s0.0"
+  ¶ start | "How a deck ships"{heading 27pt b fg}
+shape:roundRect "shape s0.1.0.0.0" fill=surface line=muted
+pic "image s0.1.0.0.1" alt="Write"
+textbox "text s0.1.0.1"
+  ¶ start | "Write"{body 18pt b accent1}
+textbox "text s0.1.0.2"
+  ¶ start | "Author slides in "{body 18pt muted} · "SOML"{body 18pt b muted}
+shape:roundRect "shape s0.1.1.0.0" fill=surface line=muted
+pic "image s0.1.1.0.1" alt="Measure"
+textbox "text s0.1.1.1"
+  ¶ start | "Measure"{body 18pt b accent1}
+textbox "text s0.1.1.2"
+  ¶ start | "The browser lays them out"{body 18pt muted}
+shape:roundRect "shape s0.1.2.0.0" fill=surface line=muted
+pic "image s0.1.2.0.1" alt="Bake"
+textbox "text s0.1.2.1"
+  ¶ start | "Bake"{body 18pt b accent1}
+textbox "text s0.1.2.2"
+  ¶ start | "PPTX gets the measured rects"{body 18pt muted}
+shape:roundRect "shape s0.2" fill=surface line=muted
+  ¶ start | "Every expanded node is an ordinary shape, picture or text box."{body 18pt fg}
+# slide 2 timeline
+textbox "h2 s1.0"
+  ¶ start | "Milestones"{heading 27pt b fg}
+shape:diamond "shape s1.1.0.0.0" fill=accent1 line=muted
+shape:rect "shape s1.1.0.0.1" fill=accent1 line=muted
+textbox "text s1.1.0.1"
+  ¶ start | "2024"{body 12pt b muted}
+textbox "text s1.1.0.2"
+  ¶ start | "Parser and web target"{body 18pt fg}
+shape:diamond "shape s1.1.1.0.0" fill=accent1 line=muted
+shape:rect "shape s1.1.1.0.1" fill=accent1 line=muted
+textbox "text s1.1.1.1"
+  ¶ start | "2025"{body 12pt b muted}
+textbox "text s1.1.1.2"
+  ¶ start | "Editable PPTX"{body 18pt fg}
+shape:diamond "shape s1.1.2.0.0" fill=accent1 line=muted
+shape:rect "shape s1.1.2.0.1" fill=accent1 line=muted
+textbox "text s1.1.2.1"
+  ¶ start | "2026"{body 12pt b muted}
+textbox "text s1.1.2.2"
+  ¶ start | "Structural components"{body 18pt fg}
+shape:roundRect "shape s1.2" fill=surface line=muted
+  ¶ start | "A project component without a tone keeps the default fill."{body 18pt fg}

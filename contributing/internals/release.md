@@ -36,7 +36,7 @@ dist/balpyo.rb
 - 표에 오르는 조건은 "빌드된다"가 아니라 **재봤다**다 — CI가 그 플랫폼에서 같은 게이트를 돈다.
   윈도우는 `windows-latest` 러너가 리눅스와 같은 `go test ./...`(엄격 모드, 같은 Noto 글꼴)를 돌므로
   표에 있다. `windows/arm64`는 크로스 컴파일은 되지만 그것을 도는 러너가 없으므로 없다. 근거는
-  [ADR 0095](../decisions/0095-windows-is-measured-in-ci-and-released-as-a-zip.md)에 있다 (0061의
+  [ADR 0097](../decisions/0097-windows-is-measured-in-ci-and-released-as-a-zip.md)에 있다 (0061의
   "넷"을 대체한다).
 - 표는 `release.Targets()`에 있고 **테스트가 그 목록을 판정한다** — 타깃을 지우거나 더하는
   커밋은 테스트를 먼저 고쳐야 하고, 그 자리에서 "재봤는가"를 묻게 된다.

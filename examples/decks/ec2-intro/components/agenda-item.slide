@@ -1,0 +1,10 @@
+<!-- One agenda row — the chapter number, a round icon badge tinted with the chapter's accent, the
+     chapter title and a one-line summary (the use site's children). A project component: it belongs
+     to this deck, not to a theme, so the deck still builds under any theme. -->
+<define name="agenda-item" params="n icon tone title" description="One agenda row: chapter number, accent-tinted icon badge, title and the one-line summary written inside">
+  <row gap="md" align="center" h="96">
+    <text size="32" color="muted" w="56">{n}</text>
+    <stack w="52" h="52"><shape type="ellipse" fill="tint({tone}, 85%)" border="none" w="52" h="52"/><image src="assets/icons/{icon}.svg" at="center" alt=""/></stack>
+    <col gap="0" grow="1"><text role="heading" size="28">{title}</text><text role="caption"><slot/></text></col>
+  </row>
+</define>

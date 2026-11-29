@@ -40,6 +40,38 @@ to harbor without warnings.
 | `<connector>` | `plain` | A line without an arrowhead — grouping, not flow. |
 | `<image>` | `framed` | Screenshots and photos that sit on the slide rather than bleed off it. |
 
+The variants `step-badge`, `step-label`, `step-number`, `year-tag`, `marker` and `rail` are the
+parts of the components below; you rarely write them yourself.
+
+## Components — tags this theme adds
+
+harbor defines four structural components (`components/*.slide`). They expand into ordinary
+shapes and text before the build measures anything, so every badge, marker and label stays an
+editable shape in PowerPoint. A deck that uses them builds only with harbor (or a theme that
+defines the same names) — under any other theme the build stops and names the missing component.
+`balpyo theme info harbor` lists them.
+
+| Tag | Params | Use it for |
+|---|---|---|
+| `<steps>` | — | A row of equally wide `<step>`s. |
+| `<step>` | `n` `label` `tone?` | One step of a process: a numbered indigo badge, a bold label and the description you write inside. `tone` (a color token such as `accent3`) recolors the label; leave it out for indigo. |
+| `<timeline>` | — | A row of equally wide `<milestone>`s that join into one rail. |
+| `<milestone>` | `year` | One point in time: a red marker on the rail, the year, and what happened (written inside). |
+
+```html
+<steps>
+  <step n="1" label="Write">Author slides in <strong>SOML</strong></step>
+  <step n="2" label="Measure">The browser lays every box out</step>
+  <step n="3" label="Bake" tone="accent3">PPTX gets the measured rects</step>
+</steps>
+
+<timeline>
+  <milestone year="2024">Parser and web target</milestone>
+  <milestone year="2025">Editable PPTX</milestone>
+  <milestone year="2026">Structural components</milestone>
+</timeline>
+```
+
 ## Colors — how to use them
 
 Write color names, never hex values — that is what lets a deck switch themes.

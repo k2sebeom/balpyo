@@ -99,8 +99,9 @@ func ReadThemeHeader(fsys fs.FS, dir string) (ThemeHeader, error) {
 }
 
 // CheckInstalledTheme은 홈에 설치한 테마 하나를 **빌드와 같은 로더로** 로드해 본다 — 완전성·`extends`
-// 체인·이름이 맞지 않으면 에러다. 돌려주는 진단은 설치한 테마의 배치 CSS 검사(lint)다: 빌드는 그
-// 검사를 돌리지 않으므로(덱 저자가 고칠 수 없는 파일이다) 설치하는 사람이 보는 자리가 여기다.
+// 체인·이름이 맞지 않으면 에러다. 돌려주는 진단은 설치한 테마의 배치 CSS 검사(lint)와 구조 컴포넌트
+// 정의(`components/*.slide`)의 진단이다: 빌드는 CSS 검사와 정의의 경고를 내지 않으므로(덱 저자가 고칠
+// 수 없는 파일이다) 설치하는 사람이 보는 자리가 여기다.
 func CheckInstalledTheme(home fs.FS, name string) (soml.Diagnostics, error) {
 	fsys := WithInstalledThemes(nil, home)
 	loc, ok, err := locateTheme(fsys, name)
@@ -122,5 +123,6 @@ func CheckInstalledTheme(home fs.FS, name string) (soml.Diagnostics, error) {
 		}
 		return nil, err
 	}
-	return lintThemeChain(chain, originInstalled), nil
+	diags := lintThemeChain(chain, originInstalled)
+	return append(diags, lintComponents(chain, originInstalled)...), nil
 }

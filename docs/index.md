@@ -61,6 +61,7 @@ my-talk/
 │   ├── 010_architecture.slide
 │   └── 900_end.slide
 ├── assets/                  # 이미지
+├── components/              # (선택) 이 덱만의 구조 컴포넌트 (<define>)
 ├── themes/                  # (선택) 자기 테마. 내장 테마를 쓰면 불필요
 └── dist/                    # 산출물
 ```
@@ -188,6 +189,7 @@ PPTX 텍스트 박스는 `normAutofit`을 켜서 PowerPoint가 줄을 다르게 
 | 레이아웃 (배치) | `<row>`, `<col>`, `<grid>`, `<stack>`, `<spacer>` |
 | 컴포넌트 | `<text>`, `<shape>`, `<image>`, `<table>`, `<chart>` |
 | 텍스트 (HTML 서브셋) | `h1`~`h3`, `p`, `ul`/`ol`/`li`, `blockquote`, `pre`, `code`, `strong`, `em`, `a`, `br`, `span` |
+| 구조 컴포넌트 | 테마나 프로젝트가 `<define>`으로 정의한 태그 (`<step>`, `<timeline>` …) — [구조 컴포넌트](reference/soml/component.md) |
 
 !!! important "닫힌 어휘"
     미지의 태그와 속성은 무시되지 않고 `line:col`을 가진 **진단**이 된다. 오타를 조용한 시각

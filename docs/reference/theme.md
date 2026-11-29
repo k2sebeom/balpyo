@@ -59,6 +59,8 @@ minimal/
 │   ├── content.css       # 레이아웃 배치 CSS (흐름 모드)
 │   ├── content.slots.css #   같은 레이아웃의 슬롯 영역 CSS (슬롯 모드 — 선택)
 │   └── ...               #   theme.json의 layouts에 적힌 이름마다 .css 하나
+├── components/           # 구조 컴포넌트 — 파일 하나에 <define> 하나, 덱이 태그로 쓴다 (선택)
+│   └── step.slide
 ├── assets/               # 테마가 소유한 그림 — 배경 · 로고 · 슬라이드가 theme:으로 쓰는 그림 (선택, 배경 · 로고는 PNG · JPEG)
 └── README.md             # 덱 저자에게 쓰는 글 — 쓰임새 · 어울리는 덱 · variant와 그림의 의도 (선택)
 ```
@@ -72,6 +74,7 @@ minimal/
 | `tokens.json` | **값의 이름표** — `accent1`·`md`·`heading`이 무슨 값인가 | 아래 (값은 [외관 속성](appearance.md)) |
 | `components.json` | **역할과 variant의 외관** — `role="body"`가 몇 px인가, 코드 토큰이 무슨 색인가 | [외관 속성](appearance.md) |
 | `layouts/*.css` | **자리** — 레이아웃 하나가 자식을 어떻게 놓는가 | [레이아웃과 슬롯](layouts.md) |
+| `components/*.slide` | **짜임** — 덱이 쓸 수 있는 새 태그와, 그것이 펼쳐질 기존 어휘의 마크업 (선택) | [구조 컴포넌트](soml/component.md) |
 
 로더는 파일 사이의 **교차 대조**를 빌드 시점에 한다: `layouts/`의 `*.css` 이름 집합이
 `theme.json`의 `layouts` 선언과 **양방향으로** 같아야 하고(선언했는데 파일이 없어도, 파일이
@@ -499,6 +502,7 @@ minimal"), 테마를 프로젝트 파일시스템 안에서만 읽으므로 `..`
 |---|---|---|
 | **이름** | 색·폰트·공간·반경·그림자 토큰, 텍스트 역할, 태그·슬롯 기본값, `variant`, 코드 토큰(`class`), 크롬 선언(`kind`) | 그 **한 벌이 통째로** 자식 것이다 (부모의 나머지 필드는 남지 않는다) |
 | **필드** | 이름이 없는 절 — `shape.default`·`image.default`·`connector.default`, 표의 `cell`·`header`·`stripe`, `code.tabSize`, `text.mark` | 적은 필드만 갈리고 나머지는 물려받는다 (빈 문자열·0은 "정하지 않음"이다) |
+| **이름** | 구조 컴포넌트 (`components/*.slide`의 `<define name>`) | 그 **정의 하나가 통째로** 자식 것이다 — 파일 이름과 무관하다 ([구조 컴포넌트](soml/component.md#어휘는-어디서-오는가)) |
 | **파일** | `layouts/<이름>.css`, `layouts/<이름>.slots.css`, `assets/` 아래 그림 | 그 **파일 하나가** 자식 것이다. 두지 않은 파일은 부모 것이 그대로 실린다 |
 | **목록** | `theme.json`의 `layouts` · `backgrounds` | 적으면 그 목록이 이기고, 적지 않으면 부모의 것을 물려받는다 |
 
@@ -649,9 +653,10 @@ theme "acme" exists both in the project's themes/acme/ and among installed theme
 | 컴포넌트 기본값·variant·이미지·표의 `color`·`fill`·`border` 색이 이 테마의 색 토큰 참조가 아니다 (`#RRGGBB` 리터럴, 리터럴 스톱이 섞인 그라디언트) | **에러** | 자리와 문제의 조각을 가리키고 이 테마의 색 토큰을 나열한다 — 그 variant를 쓴 슬라이드가 없어도 로딩에서 멈춘다 |
 | 역할·컴포넌트 기본값·variant·표 셀의 `weight`가 1 ~ 1000 밖이다 (역할에서 생략하면 0이다) | **에러** | `text role "title" weight 6000 is out of range — weight is a CSS font-weight from 1 to 1000` |
 | 도형·이미지의 `radius`·`shadow`가 이 테마의 토큰 이름이 아니다 | **에러** | `shape variant "card": unknown shadow token "nope" (available tokens: soft)` — 그 variant를 쓴 슬라이드가 없어도 로딩에서 멈춘다 |
+| 컴포넌트 기본값·variant의 `font`가 이 테마의 폰트 토큰이 아니다 · `lineHeight`가 0 이하다 | **에러** | 그 값의 자리를 가리키고 이 테마의 폰트 이름을 나열한다 — `text variant "kicker" font "display" is not a font token of this theme (this theme: heading, body, mono)` · `text variant "tight" lineHeight 0 must be greater than 0 — lineHeight is a multiple of the font size` |
 | 역할·컴포넌트 기본값·variant의 `tracking`이 −0.1 ~ 0.5 밖이거나 `case`가 `upper`·`none`이 아니다 | **에러** | `… tracking 0.8 is out of range …` · `… case "lower" is unknown (available values: upper, none)` |
 | `text.mark.highlight`가 그라디언트다 | **에러** | `text.mark highlight "gradient(…)" cannot be a gradient — a highlight is one color (PPTX a:highlight holds a single color)` |
-| `theme.json`·`tokens.json`·`components.json`에 모르는 키가 있다 (`$comment*` 밖) | **에러** | 그 파일의 줄:칸과 JSON 안의 경로를 가리킨다 — `themes/corp/components.json:4:24: unknown key "lineHeight" at text.variants["stat"].lineHeight`. 이름이 있는 배열 원소는 이름으로, 없으면 순번(`componentDefaults[1]`)으로 부른다 |
+| `theme.json`·`tokens.json`·`components.json`에 모르는 키가 있다 (`$comment*` 밖) | **에러** | 그 파일의 줄:칸과 JSON 안의 경로를 가리킨다 — `themes/corp/components.json:4:24: unknown key "leading" at text.variants["stat"].leading`. 이름이 있는 배열 원소는 이름으로, 없으면 순번(`componentDefaults[1]`)으로 부른다 |
 | 테마 JSON 파일의 값 타입이 틀렸거나 문법이 깨졌다 | **에러** | 같은 방식으로 파일 · 줄:칸 · 경로를 가리킨다 — `shape.variants["card"].fill must be a string, not number` · `invalid JSON: …` |
 | `code.tabSize`가 1 미만이다 | **에러** | `tabSize must be at least 1` |
 | `code.tokens`에 모르는 종류가 있다 | **에러** | `unknown code token class "kw" (available types: keyword, name, attr, string, number, comment, punct)` |

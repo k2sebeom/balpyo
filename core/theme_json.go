@@ -42,6 +42,16 @@ func (e *themeFileError) diagnostic() soml.Diagnostic {
 	return soml.Errorf(e.file, soml.Span{Start: e.pos, End: e.pos}, "%s", e.msg)
 }
 
+// themeLoadDiagnostic은 테마를 찾거나 읽다 난 에러를 진단 하나로 옮긴다. 테마 파일 안의 틀린 자리는 그
+// 파일을 가리키고(이름을 요청한 `balpyo.json`이 아니다), 나머지는 이름을 요청한 `balpyo.json`이다.
+func themeLoadDiagnostic(err error) soml.Diagnostic {
+	var fe *themeFileError
+	if errors.As(err, &fe) {
+		return fe.diagnostic()
+	}
+	return soml.Errorf(ConfigFile, soml.Span{}, "%s", err)
+}
+
 // decodeThemeJSON은 테마 JSON 파일 하나를 v에 읽고, v의 스키마에 없는 키를 에러로 낸다 — 조용히
 // 무시하면 저자가 오버라이드가 먹었다고 착각한다 (theme.json도 같다: 크롬 선언의 `skipLayout` 오타를
 // 버리면 푸터가 빼려던 레이아웃에 실린다). `$comment`로 시작하는 키는 어느 객체에서나 문서 주석이다

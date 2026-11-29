@@ -1,0 +1,8 @@
+<!-- 타임라인의 한 시점 — 연도 태그, 원 마커, 설명. 자식 테마(brand)가 이 정의를 통째로 갈아 끼운다. -->
+<define name="milestone" params="year" description="One point in time: a marker, the year and what happened">
+  <col gap="xs" grow="1">
+    <text variant="year-tag">{year}</text>
+    <shape type="ellipse" variant="marker" w="20" h="20"/>
+    <text><slot/></text>
+  </col>
+</define>
