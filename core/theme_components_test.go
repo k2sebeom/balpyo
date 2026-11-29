@@ -283,3 +283,33 @@ func TestLoadComponentsDeterministic(t *testing.T) {
 		}
 	}
 }
+
+// 설치 검사는 설치한 테마의 정의 파일을 파싱해 오류와 경고를 홈 기준 경로(`themes/<이름>/…`)로 낸다 —
+// 설치하는 쪽이 그 경로를 원본의 파일로 바꾼다.
+func TestCheckInstalledThemeReportsComponentDiagnostics(t *testing.T) {
+	home := withFiles(installedChild("acme"), map[string]string{
+		"themes/acme/components/step.slide":  stepTypo,
+		"themes/acme/components/steps.slide": strings.Replace(stepUnused, `"step"`, `"steps"`, 1),
+	})
+	diags, err := CheckInstalledTheme(home, "acme")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got []string
+	for _, d := range diags {
+		got = append(got, d.String())
+	}
+	want := []string{
+		"themes/acme/layouts/title.css: warning:",
+		"themes/acme/components/step.slide:2:14: error: unknown parameter {lable}",
+		"themes/acme/components/steps.slide:1:36: warning: parameter extra is never used",
+	}
+	if len(got) != len(want) {
+		t.Fatalf("진단 = %v", got)
+	}
+	for i, w := range want {
+		if !strings.HasPrefix(got[i], w) {
+			t.Errorf("진단[%d] = %q, want prefix %q", i, got[i], w)
+		}
+	}
+}
