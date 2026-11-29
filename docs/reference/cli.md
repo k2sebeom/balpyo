@@ -217,8 +217,9 @@ slides/003_kpis.slide:7:6: warning: <p> overflows its parent <shape> at the bott
 
 좌표를 재는 빌드는 테마의 글꼴 토큰(`latin`·`ea` 슬롯)마다 측정 브라우저가 **그 글꼴로
 실제로 그리는지** 묻는다. 없는 글꼴이 있으면 브라우저는 대체 글꼴로 재고, PowerPoint는 테마에
-적힌 글꼴로 그린다 — PPTX의 텍스트 박스가 그 차이만큼 넘치거나 남는다. 없는 글꼴마다 경고
-하나가 나온다 (위치 없음 — 원인은 슬라이드가 아니라 테마와 이 기계의 조합이다):
+적힌 글꼴로 그린다 — PPTX의 텍스트 박스가 그 차이만큼 넘치거나 남는다. 실리지도(테마의 `files` ·
+프로젝트의 `fonts/` · [글꼴 디렉토리](#글꼴-디렉토리)) 설치되지도 않은 글꼴마다 경고 하나가 나온다
+(위치 없음 — 원인은 슬라이드가 아니라 테마와 이 기계의 조합이다):
 
 ```
 warning: theme "corp" font "Malgun Gothic" (heading.ea, body.ea) is missing from the measuring browser — the layout was measured with a fallback font, so text boxes will be off when PowerPoint draws with this font. Install the font on the build machine, or change the theme's font token to an installed font
@@ -229,7 +230,35 @@ warning: theme "corp" font "Malgun Gothic" (heading.ea, body.ea) is missing from
 - 재지 않는 빌드(`--target html`만, `--check-layout` 없이)는 묻지 않는다. 웹 산출물은 보는
   사람의 브라우저가 자기 글꼴로 그린다.
 - `--strict`는 이 경고도 에러로 바꾼다. CI에서 `--strict`를 쓴다면 러너에 테마의 글꼴을
-  설치한다 (Debian/Ubuntu에서 내장 테마는 `fonts-noto-core` · `fonts-noto-mono` · `fonts-noto-cjk`).
+  설치하거나 (Debian/Ubuntu에서 내장 테마는 `fonts-noto-core` · `fonts-noto-mono` · `fonts-noto-cjk`)
+  글꼴 파일을 싣는다 — [글꼴 파일](theme.md#글꼴-파일-files) · [글꼴 디렉토리](#글꼴-디렉토리).
+- **실린 글꼴은 묻는 방법이 다르다.** 파일이 이어진 이름은 문서의 `@font-face`(실린 파일)로 그렸는지를
+  본다 — 같은 이름이 설치되어 있어도 실린 파일을 쓰지 않았다면 실패다. 브라우저가 실린 파일을 거절하면
+  측정이 멈춘다 (`the browser rejected linked font files: …`). 측정이 멈추지 않았는데 그 면으로 그리지
+  않았다면 설치를 권하지 않는 경고가 나온다:
+
+```
+warning: theme "acme" font "Acme Sans" is linked to themes/acme/fonts/AcmeSans.otf, but the measuring browser did not draw with it — the browser rejected the file, so the layout was measured with a fallback font. Check that the file opens in a font viewer, or link another build of the font
+```
+
+### 글꼴 디렉토리
+
+환경 변수 `BALPYO_FONT_DIR`이 가리키는 디렉토리는 운영체제에 글꼴을 설치하는 것을 대신한다. 그 안의
+`.ttf` · `.otf`(하위 디렉토리 포함) 가운데 **파일 안의 가족 이름**이 테마 토큰의 이름과 같은 것이 그 이름에
+실려, 측정 · 웹 산출물 · `snap`이 그 파일을 쓴다 — 프로젝트의 `fonts/`와 같은 규칙이다. `build` · `check` ·
+`watch` · `preview` · `snap`이 모두 따른다.
+
+```bash
+# CI 러너: 글꼴을 설치하지 않고 저장소의 글꼴 디렉토리로 잰다
+BALPYO_FONT_DIR=$PWD/ci/fonts balpyo check --check-layout --strict
+```
+
+- 우선순위는 프로젝트의 `fonts/`와 테마의 `files` **아래**, 설치된 글꼴 위다 — 덱이나 테마가 실은 가족은
+  디렉토리의 같은 이름을 쓰지 않는다 ([우선순위](theme.md#덱이-잇는-글꼴-프로젝트의-fonts)).
+- 디렉토리가 없으면 빌드가 멈춘다 (`font directory … is not a directory`). 받지 않는 글꼴 형식이나 읽지
+  못하는 파일은 경로를 담은 에러다.
+- 실린 파일은 웹 산출물에 인라인되므로, 이 변수를 정한 기계와 정하지 않은 기계의 `index.html`은 다르다
+  (설치된 글꼴이 측정을 바꾸는 것과 같은 성질이다).
 
 ```bash
 # 저작 루프에서 한 번 확인한다 (브라우저를 띄운다)
@@ -565,8 +594,9 @@ stderr에 낸다. `--strict`면 그 경고가 에러가 되어 종료 코드가 
 산출물(`index.html` · PPTX)과 `build --check-layout`의 판정은 여전히 브라우저가 잰 값에서 나온다 —
 이 명령은 그 앞의 빠른 확인이다.
 
-글꼴은 시스템에 설치된 것(fontconfig 목록)에서 고른다. 테마 글꼴이 없으면 조용히 비슷한 글꼴로
-물러선다 — 글꼴이 빠졌는지 확인하는 것은 `build`의 [글꼴 경고](#글꼴-경고)다.
+글꼴은 실린 글꼴 파일(웹 산출물의 `@font-face`)과 시스템에 설치된 것(fontconfig 목록)에서 고른다. 테마
+글꼴이 실리지도 설치되지도 않았으면 조용히 비슷한 글꼴로 물러선다 — 글꼴이 빠졌는지 확인하는 것은
+`build`의 [글꼴 경고](#글꼴-경고)다.
 
 ### 아직 아닌 것
 

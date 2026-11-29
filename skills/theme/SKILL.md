@@ -197,11 +197,22 @@ Six rules nothing in the toolchain will catch for you:
 - **The `mono` token's `ea` must be a monospace CJK face** (`Noto Sans Mono CJK KR`). Pair a
   monospace Latin with a proportional CJK face and one Korean comment line is drawn 7.9%
   narrower in the browser than in PowerPoint.
-- **Every font you name must be installed where the deck is built.** The loader does not check
-  this, but every measuring build warns per missing family (`theme "corp" font "Malgun
-  Gothic" (heading.ea, body.ea) is missing from the measuring browser — …`) and `--strict` fails on it — the boxes
-  were measured with a substitute that PowerPoint will not use. Themes cannot bundle fonts.
-  Pick fonts the user actually has (and their CI), or tell them what to install.
+- **Every font you name must be shipped or installed where the deck is built.** A measuring
+  build warns per family it can neither find in a linked file nor on the machine (`theme "corp"
+  font "Malgun Gothic" (heading.ea, body.ea) is missing from the measuring browser — …`) and
+  `--strict` fails on it — the boxes were measured with a substitute. To ship a font, put the
+  `.ttf`/`.otf` files in the theme's `fonts/` and link them from the token:
+  `{ "name": "heading", "latin": "Acme Sans", …, "files": { "latin": ["fonts/AcmeSans-Regular.otf", "fonts/AcmeSans-Bold.otf"] } }`.
+  The family name is the token's `latin`/`ea` value; weight and style are read from each file
+  (one file per weight and style — don't write them). The web output inlines the files as
+  `@font-face` and the measurement uses them on every machine. Ship only fonts whose license
+  allows redistribution and embedding (a file whose OS/2 `fsType` restricts embedding is an
+  error); `.woff`/`.woff2`, collections (`.ttc`/`.otc`) and variable fonts are rejected — link
+  static `.ttf`/`.otf` instances. Files are inlined whole (no subsetting): a CJK weight adds
+  ~20 MB to `index.html`, so link only the weights the deck uses. PPTX still carries only the
+  name — PowerPoint needs the font installed. A deck can also drop files into its own
+  `fonts/` (matched by the family name inside the file, overriding the theme's) without
+  editing the theme.
 - **`clrScheme` slots are a convention, not a brightness.** A dark theme still puts `fg` in
   `dk1` and `bg` in `lt1`, or PowerPoint's theme-colour editor comes out inverted.
 - **On a dark background use `surface`, not `muted`, for fills and lines** (that is what
