@@ -367,6 +367,12 @@ func requireComponentColors(theme soml.Theme, comps components) error {
 	}
 	errs = append(errs, check("text.mark highlight", comps.markHighlight,
 		atKey("text"), atKey("mark"), atKey("highlight")))
+	for _, v := range comps.markVariants {
+		at := []declStep{atKey("text"), atKey("mark"), atKey("variants"), atEntry("name", v.name)}
+		errs = append(errs,
+			check(fmt.Sprintf("text.mark variant %q highlight", v.name), v.highlight, append(at, atKey("highlight"))...),
+			check(fmt.Sprintf("text.mark variant %q color", v.name), v.color, append(at, atKey("color"))...))
+	}
 	if l := comps.connectorDefault.line; l != nil {
 		errs = append(errs, check("connector.default line", &l.Color,
 			atKey("connector"), atKey("default"), atKey("line")))

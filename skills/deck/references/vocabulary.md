@@ -118,7 +118,8 @@ Shared groups, referenced below:
 | `connector` | `from` `to` `route` `from-side` `to-side` `line` `start` `end` `variant` `label` `enter` `flow` | — (no box, no child, no slot) |
 | `a` | `href` (required) | — |
 | `span` | `color` `weight` `size` | — |
-| `note`, `strong`, `em`, `code`, `br`, `mark` | none | — |
+| `mark` | `variant` | — |
+| `note`, `strong`, `em`, `code`, `br` | none | — |
 
 Where the child attributes work:
 

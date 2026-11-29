@@ -1,0 +1,1 @@
+slides/003_mixed.slide:7:53: warning: variant "calout" is not in the theme (did you mean "callout"?) — continuing with the default appearance (variants in this theme: callout, critical, quiet)

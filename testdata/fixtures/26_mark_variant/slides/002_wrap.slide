@@ -1,0 +1,5 @@
+<!-- 문장 맨 앞의 상자가 글자와 함께 흐른다 — 문장이 두 줄로 접히면 둘째 줄은 상자 아래(문장의 왼쪽 끝)에서
+     이어진다. 상자 안 양 끝의 &#160;은 면이 낱말에 붙지 않게 하는 여백이고, 두 타깃 모두 면 안의 글자로 그린다. -->
+<slide id="wrap" justify="center">
+  <h1 size="64" w="760"><mark variant="critical">&#160;Critical&#160;</mark> uptime for critical infrastructure</h1>
+</slide>

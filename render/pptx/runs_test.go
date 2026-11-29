@@ -202,3 +202,24 @@ func TestRunMarkHighlight(t *testing.T) {
 		t.Error("<mark> 밖의 런에 형광펜이 있다")
 	}
 }
+
+// 이름 붙은 형광펜(<mark variant>)은 면과 글자를 함께 바꾼다 — 런의 a:highlight와 a:solidFill이 둘 다
+// schemeClr 참조로 남아 테마 색 편집을 따라간다.
+func TestRunMarkVariantKeepsSchemeColors(t *testing.T) {
+	xml := singleShapeXML(t, `<slide>
+  <p>Emphasis <mark variant="callout">callout</mark></p>
+</slide>`)
+	at := strings.Index(xml, "<a:t>callout</a:t>")
+	if at < 0 {
+		t.Fatalf("런 callout이 없다\n%s", xml)
+	}
+	run := strings.Join(strings.Fields(xml[strings.LastIndex(xml[:at], "<a:r>"):at]), "")
+	for _, want := range []string{
+		`<a:solidFill><a:schemeClrval="bg1"/></a:solidFill>`,
+		`<a:highlight><a:schemeClrval="accent1"/></a:highlight>`,
+	} {
+		if !strings.Contains(run, want) {
+			t.Errorf("런에 %s가 없다\n%s", want, run)
+		}
+	}
+}
