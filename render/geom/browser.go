@@ -258,7 +258,7 @@ func (s *Session) Open(htmlPath string) error {
 		chromedp.Navigate(fileURL),
 		chromedp.WaitReady("body", chromedp.ByQuery),
 		chromedp.Evaluate(web.DocumentViewExpr(), nil),
-		chromedp.Evaluate(`document.fonts.ready.then(() => true)`, nil, withAwaitPromise),
+		chromedp.Evaluate(fontsReadyScript, nil, withAwaitPromise),
 		chromedp.Evaluate(imagesReadyScript, nil, withAwaitPromise),
 	); err != nil {
 		return fmt.Errorf("cannot open %s: %w", htmlPath, err)
@@ -284,6 +284,24 @@ const imagesReadyScript = `(async () => {
   const broken = images.filter((img) => img.naturalWidth === 0).map((img) => img.getAttribute("src"));
   if (broken.length > 0) {
     throw new Error("cannot load images: " + broken.join(", "));
+  }
+  return true;
+})()`
+
+// fontsReadyScript는 문서의 `@font-face`를 **전부** 적재하고 기다린 뒤, 적재되지 않은 면이 있으면 던진다.
+//
+// `document.fonts.ready`만으로는 모자라다: 웹 글꼴은 그 면을 쓰는 글자가 배치될 때 적재를 시작하므로,
+// 배치 전에 물으면 기다릴 것이 없어 곧바로 풀리고 측정이 대체 글꼴로 재진다. 실린 면은 덱이 쓰겠다고
+// 이은 것이라 미리 전부 적재한다 (데이터 URI라 네트워크가 없다). 브라우저가 파일을 거절하면 조용히 대체
+// 글꼴로 재는 대신 빌드를 멈춘다 — 실은 글꼴로 재는 것이 이 경로의 약속이다.
+const fontsReadyScript = `(async () => {
+  const faces = Array.from(document.fonts);
+  await Promise.all(faces.map((face) => face.load().catch(() => null)));
+  await document.fonts.ready;
+  const broken = faces.filter((face) => face.status === "error")
+    .map((face) => face.family + " " + face.weight + " " + face.style);
+  if (broken.length > 0) {
+    throw new Error("the browser rejected linked font files: " + broken.join(", "));
   }
   return true;
 })()`

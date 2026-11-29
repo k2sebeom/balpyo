@@ -44,6 +44,7 @@ func runSnap(args []string, stdout, stderr io.Writer) error {
 			ProjectDir: *projectDir,
 			Theme:      *theme,
 			ThemeHome:  themeHome(),
+			FontDir:    fontDir(),
 			Strict:     *strict,
 		},
 		Dir:     *out,

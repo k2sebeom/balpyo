@@ -1,0 +1,10 @@
+<!-- 실린 글꼴과 이름뿐인 글꼴이 한 줄에 섞인다. 제목의 라틴 글자는 실린 면(heading.latin)이고, 한글은
+     그 면에 글리프가 없어 같은 스택의 다음 이름(heading.ea — 설치된 Noto Sans CJK KR)으로 넘어간다. 본문은
+     body 토큰이라 실린 글꼴과 무관하다. -->
+<slide id="fonts-content">
+  <h2 slot="title">LEVEL 1 — 시작</h2>
+  <ul slot="body">
+    <li>The theme links a font file to a token name</li>
+    <li>웹과 측정이 같은 파일로 그린다</li>
+  </ul>
+</slide>

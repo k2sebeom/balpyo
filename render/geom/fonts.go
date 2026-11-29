@@ -21,6 +21,10 @@ type FontProbe struct {
 	// Sample은 그 글꼴로 찍어 볼 글자다. 슬롯마다 다르다: `ea` 글꼴을 라틴 글자로 물으면
 	// 그 글꼴이 있어도 라틴 글리프가 없는 면은 다른 글꼴로 떨어질 수 있다.
 	Sample string
+	// Linked는 이 이름에 글꼴 파일이 이어졌는지다 (soml.Theme.FontFaces) — 그러면 문서의 `@font-face`가
+	// 그 이름을 그려야 한다. 같은 이름의 글꼴이 기계에 설치되어 있어도 그것으로 그렸다면 실린 파일이
+	// 적재되지 않은 것이다.
+	Linked bool
 }
 
 // 슬롯별 표본 글자. 라틴은 대소문자·숫자를, 동아시아는 한글·한자·가나를 고루 담는다 —
@@ -63,7 +67,11 @@ func (s *Session) MissingFonts(probes []FontProbe) ([]string, error) {
 		if seen[p.Family] {
 			continue
 		}
-		if !usesFamily(usages[i], p.Family) {
+		ok := usesFamily(usages[i], p.Family)
+		if p.Linked {
+			ok = usesCustomFont(usages[i])
+		}
+		if !ok {
 			seen[p.Family] = true
 			missing = append(missing, p.Family)
 		}
@@ -191,6 +199,20 @@ func usesFamily(fonts []*css.PlatformFontUsage, family string) bool {
 	return false
 }
 
+// usesCustomFont는 브라우저가 문서의 `@font-face`(내려받은 면)로 글리프를 그렸는지 본다.
+//
+// 이름을 비교하지 않는 이유: 웹 글꼴의 가족 이름은 파일의 name 표가 정하고(브라우저가 그것을 보고한다), 실린
+// 파일은 토큰의 이름으로 불릴 뿐 안의 이름은 다를 수 있다. 탐침의 스택은 이 이름 하나뿐이고 문서의 다른
+// `@font-face`는 다른 이름이므로, 내려받은 면으로 그렸다면 그것이 이 이름의 파일이다.
+func usesCustomFont(fonts []*css.PlatformFontUsage) bool {
+	for _, f := range fonts {
+		if f != nil && f.GlyphCount > 0 && f.IsCustomFont {
+			return true
+		}
+	}
+	return false
+}
+
 // FontDiagnostics는 측정 브라우저에 없던 테마 글꼴마다 경고 하나를 낸다 (missing 순서).
 //
 // 위치가 없는 경고다 — 원인은 슬라이드가 아니라 테마와 이 기계의 조합이고, 같은 테마를 쓴 덱은
@@ -199,6 +221,13 @@ func usesFamily(fonts []*css.PlatformFontUsage, family string) bool {
 func FontDiagnostics(theme soml.Theme, missing []string) soml.Diagnostics {
 	var diags soml.Diagnostics
 	for _, family := range missing {
+		if sources := theme.FontFaces.Sources(family); len(sources) > 0 {
+			// 실린 파일이 그려지지 않았다 — 설치 안내는 틀린 처방이다. 브라우저가 파일을 거절한 것이다.
+			diags = append(diags, soml.Warningf("", soml.Span{},
+				"theme %q font %q is linked to %s, but the measuring browser did not draw with it — the browser rejected the file, so the layout was measured with a fallback font. Check that the file opens in a font viewer, or link another build of the font",
+				theme.Name, family, strings.Join(sources, ", ")))
+			continue
+		}
 		var slots []string
 		for _, token := range theme.Fonts {
 			if token.Latin == family {

@@ -370,6 +370,10 @@ type Theme struct {
 	// `<image src="theme:…">`) — 키는 `themes/<그 파일을 가진 테마>/assets/…`다. 덱의 에셋 표(Deck.Assets)와 같은 항목 모양이고, 에셋
 	// 패스가 슬라이드가 실제로 쓴 것만 그 표로 옮긴다 — 렌더러는 덱의 표 하나만 읽는다.
 	Assets Assets
+	// FontFaces는 폰트 토큰의 가족 이름에 이어진 **글꼴 파일**이다 (font.go) — 테마가 실은 것과 프로젝트가
+	// 이은 것을 core가 우선순위대로 한 표로 모은다. 토큰은 여전히 이름이다: 웹은 이 표를 `@font-face`로
+	// 인라인해 그 이름이 이 파일을 가리키게 하고, PPTX는 지금처럼 이름만 싣는다.
+	FontFaces FontFaces
 }
 
 // Color는 이름으로 색 토큰을 찾는다.

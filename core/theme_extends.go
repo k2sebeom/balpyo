@@ -262,6 +262,7 @@ func mergeRawTheme(parent, child rawTheme) rawTheme {
 		layouts:     mergeCSSFiles(parent.layouts, child.layouts),
 		slotLayouts: mergeCSSFiles(parent.slotLayouts, child.slotLayouts),
 		assets:      mergeAssetFiles(parent.assets, child.assets),
+		fonts:       mergeAssetFiles(parent.fonts, child.fonts),
 	}
 }
 

@@ -52,6 +52,7 @@ func runPreview(args []string, stdout, stderr io.Writer) error {
 			OutDir:     *outDir,
 			Theme:      *theme,
 			ThemeHome:  themeHome(),
+			FontDir:    fontDir(),
 			Strict:     *strict,
 			// 검수는 배치를 **항상** 본다: 눈으로 볼 자리를 찾으러 온 사람에게 이미 숫자로 아는
 			// 넘침·이탈을 말하지 않을 이유가 없다 (브라우저는 어차피 떠 있다).

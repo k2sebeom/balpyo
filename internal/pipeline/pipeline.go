@@ -40,6 +40,11 @@ type Options struct {
 	// 쓰는 자리). 비면 설치한 테마를 보지 않는다: 테스트가 개발자의 홈에 매이지 않고, 홈을 정하는
 	// 일(`BALPYO_HOME` · `~/.balpyo`)은 CLI의 몫이다.
 	ThemeHome string
+	// FontDir는 이 빌드에 붙이는 **글꼴 디렉토리**다 — 파일의 가족 이름이 테마의 폰트 토큰과 같으면 그 파일이
+	// 실려 측정과 웹 산출물이 그 면을 쓴다 (프로젝트의 `fonts/`와 같은 규칙, 우선순위는 프로젝트 · 테마의 링크
+	// 아래). 운영체제에 글꼴을 설치하는 대신 디렉토리 하나를 가리키는 길이다. 비면 붙이지 않는다 — 정하는
+	// 일(`BALPYO_FONT_DIR`)은 CLI의 몫이다 (ThemeHome과 같다).
+	FontDir string
 	// Strict는 경고를 에러로 승격한다.
 	Strict bool
 	// CheckLayout은 배치 진단(geom.Diagnose)을 위해 **지오메트리 패스를 강제**한다.
@@ -127,6 +132,13 @@ func LoadDeck(opts Options) (*soml.Deck, soml.Diagnostics, error) {
 	// 테마 이름의 어휘도 이 기준을 쓴다 (`themes/<이름>/`) — 설치한 테마의 홈은 이 값에 붙어서
 	// 이름을 찾는 자리만 늘린다 (파일은 여전히 프로젝트 루트에서 읽는다).
 	fsys := core.WithInstalledThemes(os.DirFS(projectDir), home)
+	if opts.FontDir != "" {
+		info, err := os.Stat(opts.FontDir)
+		if err != nil || !info.IsDir() {
+			return nil, nil, fmt.Errorf("font directory %s is not a directory", opts.FontDir)
+		}
+		fsys = core.WithFontDir(fsys, os.DirFS(opts.FontDir), filepath.ToSlash(opts.FontDir))
+	}
 
 	// 테마 옵션은 설정을 **읽은 뒤** 갈아 끼운다 (OutDir과 같은 자리): 아래 흐름은 cfg 하나만
 	// 보므로 덮어쓰기가 여기서 끝나야 값 층·렌더러가 두 출처를 알 필요가 없다. 어휘 검사를

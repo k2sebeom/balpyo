@@ -25,6 +25,34 @@ import (
 type projectFS struct {
 	root      fs.FS
 	installed fs.FS
+	// fontDir · fontDirName은 프로젝트 밖의 글꼴 디렉토리와 진단에 적을 그 이름이다 (WithFontDir).
+	fontDir     fs.FS
+	fontDirName string
+}
+
+// WithFontDir는 fsys에 **글꼴 디렉토리**(dir)를 붙인다 — 프로젝트의 `fonts/`와 같은 규칙(파일의 가족
+// 이름으로 토큰에 잇는다)으로 읽히되, 우선순위는 프로젝트 · 테마의 링크 아래, 설치된 글꼴 위다
+// (font_link.go). name은 진단에 적을 그 디렉토리의 이름이다. dir이 nil이면 fsys를 그대로 돌려준다.
+//
+// 기계 하나의 글꼴 공급이다: 빌드 · 테스트가 운영체제에 글꼴을 설치하는 대신 디렉토리 하나를 가리킨다.
+func WithFontDir(fsys fs.FS, dir fs.FS, name string) fs.FS {
+	if dir == nil {
+		return fsys
+	}
+	if p, ok := fsys.(*projectFS); ok {
+		cp := *p
+		cp.fontDir, cp.fontDirName = dir, name
+		return &cp
+	}
+	return &projectFS{root: fsys, fontDir: dir, fontDirName: name}
+}
+
+// fontDirOf는 fsys에 붙은 글꼴 디렉토리와 그 이름이다 (없으면 nil).
+func fontDirOf(fsys fs.FS) (fs.FS, string) {
+	if p, ok := fsys.(*projectFS); ok {
+		return p.fontDir, p.fontDirName
+	}
+	return nil, ""
 }
 
 // WithInstalledThemes는 프로젝트 루트(project)에 설치한 테마의 홈(home)을 붙인다. home이 nil이면
@@ -32,6 +60,11 @@ type projectFS struct {
 func WithInstalledThemes(project, home fs.FS) fs.FS {
 	if home == nil {
 		return project
+	}
+	if p, ok := project.(*projectFS); ok {
+		cp := *p
+		cp.installed = home
+		return &cp
 	}
 	return &projectFS{root: project, installed: home}
 }

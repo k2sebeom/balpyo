@@ -65,6 +65,8 @@ func ResolveAssets(deck *soml.Deck, fsys fs.FS) soml.Diagnostics {
 			}
 		}
 	}
+	// 글꼴은 슬라이드와 무관하다 — 테마의 토큰이 부르는 이름마다 이을 파일을 고른다 (font_link.go).
+	pass.linkFonts()
 	return pass.diags
 }
 
