@@ -1,0 +1,5 @@
+<!-- 수치 묶음 — 선은 묶음이 긋는다. 수치 하나(<metric>)는 선을 모르므로 첫 수치 앞과 마지막 수치 뒤에는
+     선이 없다. -->
+<define name="metrics" description="A row of big numbers with one vertical line between neighbours">
+  <row gap="2xl" divider="2 solid muted"><slot/></row>
+</define>
