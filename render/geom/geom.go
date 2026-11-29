@@ -212,6 +212,15 @@ func collect(refs []Ref, slide *soml.Slide, node soml.Node, path []int, ctx plac
 		overlap: elem.Name == soml.StackElement,
 	}
 	for i, node := range elem.Children {
+		if elem.HasDividerBefore(i) {
+			// 구분선은 자식 사이에 끼운 흐름 안의 박스다 — 웹이 쓰는 자리(자식 i 앞)와 같은 자리에서 기대한다.
+			// 배치 판정에서는 빠진다 (Free · Overlap): 선은 컨테이너의 간격에 속하고, 자식이 넘치거나 겹치면
+			// 그 사고는 자식의 경고가 이미 말한다 — 선마다 같은 사고를 한 번 더 말하지 않는다.
+			refs = append(refs, Ref{
+				ID: web.DividerID(id, i), El: web.DividerEl, Tag: elem.AuthoredName(), Slide: slide.Index,
+				Source: slide.Source, Parent: id, Span: elem.NameSpan, Free: true, Overlap: true,
+			})
+		}
 		// 경로 규칙은 웹 렌더러가 소유한다 (web.ChildPath) — 식별자를 만드는 규칙과 같은
 		// 곳에 있어야 순회 셋의 자리가 어긋날 수 없다.
 		refs = collect(refs, slide, node, web.ChildPath(path, i), child)

@@ -75,7 +75,13 @@ func TestParseLayoutErrors(t *testing.T) {
 			// grid-template-*는 flex 컨테이너에서 무효다 — 받아 놓고 버리지 않는다.
 			name: "row에는 cols가 없다",
 			src:  `<slide><row cols="3"></row></slide>`,
-			want: []string{"1:13 unknown attribute cols on <row> (available attributes: gap, align, justify, wrap, pad, w, h, min-w, min-h, max-w, max-h, ratio, grow, shrink, basis, span, self, order, at, x, y, style, slot, enter)"},
+			want: []string{"1:13 unknown attribute cols on <row> (available attributes: gap, align, justify, wrap, divider, pad, w, h, min-w, min-h, max-w, max-h, ratio, grow, shrink, basis, span, self, order, at, x, y, style, slot, enter)"},
+		},
+		{
+			// 구분선은 한 줄로 늘어선 자식 사이의 것이다 — grid의 칸 사이는 한 가지로 정해지지 않는다.
+			name: "grid에는 divider가 없다",
+			src:  `<slide><grid divider="1 solid muted"></grid></slide>`,
+			want: []string{"1:14 unknown attribute divider on <grid> (available attributes: gap, align, justify, wrap, pad, cols, rows,"},
 		},
 		{
 			// 단일 셀이라는 것이 stack의 정의다 — gap·wrap·cols·rows는 뜻이 없다.

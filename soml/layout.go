@@ -32,6 +32,9 @@ const (
 	SpacerElement = "spacer"
 )
 
+// DividerAttr는 컨테이너가 자식 사이에 긋는 구분선 속성이다 (`<row divider="2 solid muted">`).
+const DividerAttr = "divider"
+
 // StyleAttr는 **배치 전용 CSS 탈출구**다. 배치는 어차피 좌표로 구워지므로
 // PPTX 충실도를 해치지 않지만, 외관 선언(색·테두리)을 쓰면 웹 전용이 되어 경고가 붙는다 —
 // allowlist 검사와 경고는 값 층(core)의 몫이고 파서는 이름만 본다.
@@ -62,6 +65,12 @@ var (
 	// 되고, 그 침묵이 닫힌 어휘가 막으려던 실패다. 저자가 트랙을 원하면 태그를
 	// `<grid>`로 바꾸는 것이 고칠 방법이고, 진단이 그것을 말한다.
 	containerTrackAttrs = []string{"cols", "rows"}
+	// containerDividerAttrs는 자식 **사이**의 구분선이다 — `<row>`·`<col>` 전용이다. 선은 한 줄로
+	// 늘어선 자식 둘 사이의 간격 가운데에 하나씩 놓이므로, 자식이 같은 축에 한 줄로 서는 흐름에만 뜻이
+	// 있다. `<grid>`는 칸 사이가 가로 · 세로 두 갈래이고 칸이 빌 수도 있어 "자식 사이"가 한 가지로
+	// 정해지지 않으며, `<stack>`의 자식은 겹쳐 있어 사이가 없다 — 그래서 이름 층에서 닫는다
+	// (`<row cols>`를 닫은 것과 같은 자리). 줄바꿈(`wrap`)과 함께 쓰는 것은 값 층이 막는다.
+	containerDividerAttrs = []string{DividerAttr}
 	// boxPadAttrs는 박스의 **안쪽 여백**이다. containerFlowAttrs에서 떼어 냈다 — 여백은
 	// flex/grid의 성질이 아니라 박스의 성질이고, `<shape>`가 같은 속성을 같은 뜻으로
 	// 받는다 (도형에서는 PPTX `bodyPr`의 인셋이 된다).
@@ -170,8 +179,11 @@ func ContainerAttrs(name string) []string {
 		// 트랙을 더하듯, stack 분기는 흐름 속성을 좁힌다.
 		flow = stackFlowAttrs
 	}
-	attrs := make([]string, 0, len(flow)+len(boxPadAttrs)+len(containerTrackAttrs)+len(boxSizeAttrs))
+	attrs := make([]string, 0, len(flow)+len(containerDividerAttrs)+len(boxPadAttrs)+len(containerTrackAttrs)+len(boxSizeAttrs))
 	attrs = append(attrs, flow...)
+	if name == RowElement || name == ColElement {
+		attrs = append(attrs, containerDividerAttrs...)
+	}
 	attrs = append(attrs, boxPadAttrs...)
 	if name == GridElement {
 		attrs = append(attrs, containerTrackAttrs...)

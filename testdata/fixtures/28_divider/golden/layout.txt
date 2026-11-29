@@ -1,0 +1,34 @@
+# slide 1 metrics
+textbox "h2 s0.0"
+  ¶ start | "Results"{heading 27pt b fg}
+textbox "text s0.1.0.0"
+  ¶ start | "95%"{heading 42pt b accent1}
+textbox "text s0.1.0.1"
+  ¶ start | "fewer manual steps"{body 13.5pt muted}
+connector:line "divider s0.1.d1" line=muted rot=0 adj=50000 from=- to=- dash=solid ends=none/none w=19050
+textbox "text s0.1.1.0"
+  ¶ start | "4.5x"{heading 42pt b accent1}
+textbox "text s0.1.1.1"
+  ¶ start | "faster releases"{body 13.5pt muted}
+# slide 2 agenda
+textbox "text s1.0.0.0" enter=fade@150+600
+  ¶ start | "Overview"{body 18pt fg}
+connector:line "divider s1.0.0.d1" line=muted rot=0 adj=50000 from=- to=- dash=dash ends=none/none w=9525 enter=fade@150+600
+textbox "text s1.0.0.1" enter=fade@150+600
+  ¶ start | "Solution"{body 18pt fg}
+connector:line "divider s1.0.0.d2" line=muted rot=0 adj=50000 from=- to=- dash=dash ends=none/none w=9525 enter=fade@150+600
+textbox "text s1.0.0.2" enter=fade@150+600
+  ¶ start | "Impact"{body 18pt fg}
+textbox "text s1.0.1.0"
+  ¶ start | "No gap"{body 18pt fg}
+connector:line "divider s1.0.1.d1" line=accent2 rot=0 adj=50000 from=- to=- dash=dot ends=none/none w=28575
+textbox "text s1.0.1.1"
+  ¶ start | "The line takes its own width"{body 18pt fg}
+textbox "text s1.1.0"
+  ¶ start | "Left"{body 18pt fg}
+connector:line "divider s1.1.d1" line=fg rot=0 adj=50000 from=- to=- dash=solid ends=none/none w=9525
+textbox "text s1.1.1"
+  ¶ start | "Middle"{body 18pt fg}
+connector:line "divider s1.1.d2" line=fg rot=0 adj=50000 from=- to=- dash=solid ends=none/none w=9525
+textbox "text s1.1.2"
+  ¶ start | "Right"{body 18pt fg}

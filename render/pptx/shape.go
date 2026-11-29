@@ -104,6 +104,9 @@ type slideRels struct {
 	// 대상과 방향을 여기서 찾는다 — timing.go).
 	labelIDs map[*soml.Element]int
 	drawFrom map[*soml.Element]route.Side
+	// dividerIDs는 컨테이너 → 그 컨테이너가 낸 구분선 도형 번호다 (문서 순서). 선은 컨테이너의 등장과 함께
+	// 나타난다 (timing.go).
+	dividerIDs map[*soml.Element][]int
 }
 
 // slideRel은 슬라이드 rels 파트에 실리는 관계 하나다 — 템플릿이 이 값을 그대로 쓴다
@@ -186,7 +189,7 @@ var renderedKinds = []soml.ElementKind{
 	soml.KindTableCell,       // 도형 0개        (a:tc: 같다 — 잰 좌우 경계가 열 너비가 된다)
 	soml.KindListItem,        // 도형 0개        (writeListItem: 리스트 도형의 문단이 된다)
 	soml.KindInline,          // 도형 0개        (writeRuns: 문단의 런이 된다)
-	soml.KindLayoutContainer, // 도형 0개        (자식으로 내려간다 — 좌표만 남는다)
+	soml.KindLayoutContainer, // 도형 0개        (자식으로 내려간다 — 좌표만 남는다. 구분선만 선 도형이 된다)
 	soml.KindSpacer,          // 도형 0개        (공간은 이미 이웃 도형의 좌표에 들어갔다)
 	soml.KindConnector,       // 도형 하나       (writeConnectorShapes — 콘텐츠 뒤의 p:cxnSp)
 }
@@ -305,8 +308,22 @@ func writeShapeNode(b *strings.Builder, deck *soml.Deck, slide *soml.Slide, node
 		// 자식이 없으니 도형 0개다 — 대비되는 선례는 빈 `<text>`가 도형을 내는 것이고
 		// (writeTextShape), 차이는 `<text>`가 저자의 콘텐츠라는 것이다.
 		//
-		if err := writeChildShapes(b, deck, slide, elem, path, shapeID, g, rels); err != nil {
-			return err
+		// 구분선(`divider`)은 컨테이너가 내는 유일한 도형이다 — 이웃한 두 자식 사이에 선 하나씩, 문서
+		// 순서의 자리(앞 자식 뒤 · 다음 자식 앞)에 쓴다 (divider.go).
+		for i, child := range elem.Children {
+			if elem.HasDividerBefore(i) {
+				if err := writeDividerShape(b, deck, slide, elem, id, i, *shapeID, g); err != nil {
+					return err
+				}
+				if rels.dividerIDs == nil {
+					rels.dividerIDs = map[*soml.Element][]int{}
+				}
+				rels.dividerIDs[elem] = append(rels.dividerIDs[elem], *shapeID)
+				*shapeID++
+			}
+			if err := writeShapeNode(b, deck, slide, child, web.ChildPath(path, i), shapeID, g, rels); err != nil {
+				return err
+			}
 		}
 	case soml.KindConnector:
 		// 연결선은 콘텐츠 도형을 다 쓴 **뒤**에 쓴다 (writeConnectorShapes) — 끝을 붙일 도형 번호가
