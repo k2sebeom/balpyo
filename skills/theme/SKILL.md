@@ -172,7 +172,9 @@ Every key, value grammar, and error: `references/package.md`. Shortest useful ve
   `milestone-below` defined). A component never knows whether it is the first or last child, so
   lines **between** items belong to the group, not the item: the group's root carries
   `divider` (`<define name="metrics"><row gap="2xl" divider="2 solid muted"><slot/></row></define>`)
-  and the item component draws no edge line. A definition cannot use another component. With `extends`, a
+  and the item component draws no edge line. A band or panel that must reach the slide edge
+  wherever the component is used takes `bleed` (`<shape … bleed="x"/>` — only its drawn box
+  grows to the stage edge; the layout around it is unchanged). A definition cannot use another component. With `extends`, a
   child inherits the parent's components and a same-named `<define>` replaces the parent's
   whole definition. **There is no fallback**: a deck using `<step>` fails on every theme that
   does not define it — so names and parameters are public API. Give every `<define>` a

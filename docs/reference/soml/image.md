@@ -121,6 +121,7 @@
 | `id` | 임의 이름 | 없음 | [연결선](connector.md)이 가리키는 이름 — 도형의 `id`와 같은 표에서 슬라이드 안 유일하다 |
 | `fit` | `cover` `contain` | `contain` | 박스와 그림이 어긋날 때 (아래) |
 | `alt` | 임의 문자열 (빈 값 허용) | 없음 ≡ `alt=""` | 대체 텍스트 |
+| `bleed` | `x` `y` `left` `right` `top` `bottom`을 공백으로 이은 것 | 없음 | 그림을 그 방향의 스테이지 끝까지 늘려 그린다 — 배치는 그대로고, 그림은 늘린 상자를 `cover`로 채운다 ([블리드](bleed.md)) |
 
 - **`src`는 생략할 수 없다.** 그림의 경로는 추측할 수 없고, 빈 그림을 그리는 것은 저자의
   오타를 산출물에 통과시키는 일이다.
@@ -458,7 +459,7 @@ PPTX는 저장된 픽셀을 그대로 싣되 그림에 회전·대칭을 얹는�
 | HTML처럼 `/` 없이 닫았다 (`<image src="…">`) | `void tag <image> must be self-closed (write <image/>)` |
 | 문단·리스트 항목 안에 썼다 | `only character data and inline tags are allowed inside <p> (<image> is not allowed)` |
 | 도형의 **직속** 자식으로 썼다 | `<shape> cannot contain <image> (available tags: <text>, <h1>, …, <row>, <col>, <grid>, <stack>)` — 도형 안 그림은 컨테이너를 거쳐 들어온다 (`<shape><col><image/></col></shape>`) |
-| 어휘 밖의 속성 (`fill`·`frame`·`type`·`anchor` …) | `unknown attribute fill on <image> (available attributes: src, id, fit, alt, variant, border, radius, shadow, opacity, rotate, flip, pad, w, h, min-w, min-h, max-w, max-h, ratio, grow, shrink, basis, span, self, order, at, x, y, style, slot, enter)` |
+| 어휘 밖의 속성 (`fill`·`frame`·`type`·`anchor` …) | `unknown attribute fill on <image> (available attributes: src, id, fit, alt, bleed, variant, border, radius, shadow, opacity, rotate, flip, pad, w, h, min-w, min-h, max-w, max-h, ratio, grow, shrink, basis, span, self, order, at, x, y, style, slot, enter)` |
 
 값 해석(`core.Resolve`) — 경로 **문법**과 값 어휘. 디스크를 보지 않으므로 에디터가 프로젝트를
 열지 않고도 같은 진단을 낸다. `theme:` 그림만은 여기서 테마 패키지의 파일까지 판정한다 — 그 파일이
@@ -488,6 +489,7 @@ PPTX는 저장된 픽셀을 그대로 싣되 그림에 회전·대칭을 얹는�
 | CSS `object-fit` 값을 썼다 | `CSS object-fit "fill" has no PPTX equivalent (available values: cover, contain) — instead of stretching past the aspect ratio, match the box to the image with ratio` |
 | 어휘 밖의 `fit` | `unknown fit "crop" (available values: cover, contain)` |
 | `alt`에 값이 없다 | `the alt attribute needs a value (alt="chart") — write alt="" for a decorative image` |
+| `bleed`와 `fit="contain"`을 함께 썼다 | `a bleeding image always covers its box — fit="contain" would leave a gap at the stage edge (remove fit)` |
 | 모르는 `variant` | **경고** — `variant "frame" is not in the theme (did you mean "framed"?) — continuing with the default appearance (variants in this theme: framed)` |
 
 외관 값 어휘(`border`·`radius`·`shadow`·`opacity`·`rotate`·`flip`)와 박스 속성의 진단은

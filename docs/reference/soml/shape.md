@@ -96,6 +96,7 @@
 | `alt` | 문자열 (빈 값은 **에러**) | 없음 | 그림의 **접근성 이름** — 안의 글을 대체하지 않는다 (아래) |
 | `d` | 경로 (`type="path"` 전용) | 없음 | 0~100 상자의 윤곽 — 아래 |
 | `notch` | 박스 **폭**의 `%` — 0% 초과 50% 이하 (`type="chevron"` 전용) | `20%` | 노치 깊이 — 아래 |
+| `bleed` | `x` `y` `left` `right` `top` `bottom`을 공백으로 이은 것 | 없음 | 그리는 상자를 그 방향의 스테이지 끝까지 늘린다 — 배치는 그대로다 ([블리드](bleed.md)) |
 
 `notch`는 chevron의 노치(뒤쪽 홈과 앞쪽 끝이 들어가는 깊이)다. 단위가 폭의 `%`뿐인 이유는 두 타깃이
 같은 모양을 내는 길이기 때문이다: 웹은 프리셋을 0~100 상자에서 그려 박스로 늘리므로 폭 비율이 그대로
@@ -474,7 +475,7 @@ PPTX는 **같은 도형의 본문**(`txBody`)이다. 그래서 도형 안 텍스
 |---|---|
 | 도형 안에 문자 데이터를 직접 썼다 | `character data cannot appear directly inside <shape> (wrap it in <text>)` |
 | 도형의 **직속** 자식으로 리스트·그림·표·중첩 도형을 썼다 | `<shape> cannot contain <ul> (available tags: <text>, <h1>, <h2>, <h3>, <p>, <blockquote>, <pre>, <row>, <col>, <grid>, <stack>)` — 컨테이너로 감싸면 들어간다 |
-| 어휘 밖의 속성 | `unknown attribute stroke on <shape> (available attributes: type, id, alt, d, notch, variant, fill, border, radius, shadow, opacity, rotate, flip, pad, w, h, min-w, min-h, max-w, max-h, ratio, grow, shrink, basis, span, self, order, at, x, y, style, slot, enter)` |
+| 어휘 밖의 속성 | `unknown attribute stroke on <shape> (available attributes: type, id, alt, d, notch, bleed, variant, fill, border, radius, shadow, opacity, rotate, flip, pad, w, h, min-w, min-h, max-w, max-h, ratio, grow, shrink, basis, span, self, order, at, x, y, style, slot, enter)` |
 | `<arrow>`·`<line>`·`<group>`을 썼다 | `unknown tag <arrow> — did you mean <row>? (tags available inside <slide>: …)` — 목록은 그 자리에 쓸 수 있는 태그다 |
 
 값 해석(`core.Resolve`) — 값 어휘는 이 층이 소유한다:
@@ -494,6 +495,8 @@ PPTX는 **같은 도형의 본문**(`txBody`)이다. 그래서 도형 안 텍스
 | `notch`를 `chevron` 밖에 썼다 | `notch is the notch depth of type="chevron" shapes — this shape is type="rect"` |
 | `notch`가 `%`가 아니다 | `notch must be a percentage of the shape width ("20") — e.g. notch="20%"` |
 | `notch`가 0% 이하이거나 50%를 넘는다 | `notch must be greater than 0% and at most 50% ("60%") — at 50% the two notches meet` |
+| 모르는 `bleed` 방향 | `unknown bleed direction "rigth" — did you mean "right"? (available values: x, y, left, right, top, bottom — combine them with spaces, e.g. bleed="top right")` |
+| `bleed`와 `rotate`를 함께 썼다 | `bleed cannot be combined with rotate — a rotated box would not meet the stage edge (remove one of them)` |
 | `radius`를 `rounded-rect` 밖에 썼다 | `radius is only for type="rounded-rect" (this is "rect") — other presets have no radius adjustment, so only the web would be rounded` |
 | 모르는 `radius` 토큰 | `radius value is not a number ("huge") — use a token (sm, md, lg) or a number` |
 | 모르는 `shadow` 토큰 | `unknown shadow token "hard" (available tokens: soft) — shadows are written as tokens, not numbers (the two targets define blur differently, so the same numbers would draw differently)` |

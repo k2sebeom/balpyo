@@ -551,3 +551,18 @@ func sameSize(got, want float64) bool { return math.Abs(got-want) < sizeEpsilon 
 
 // formatPx는 수치를 자릿수를 늘리지 않고 쓴다 (진단 메시지용).
 func formatPx(v float64) string { return strconv.FormatFloat(v, 'f', -1, 64) }
+
+// DrawnRect는 요소가 **그려지는** 상자다 — 잰 배치 상자를 확정 블리드(soml.Bleed.Extend)로 늘린 것이고, 블리드가
+// 없으면 배치 상자 그대로다.
+//
+// 지오메트리 표(Box.Rect)는 배치 상자를 그대로 둔다: 배치 진단(넘침 · 스테이지 이탈 · 겹침)은 흐름이 정한 자리를
+// 묻고, 블리드는 그 자리를 바꾸지 않는 선언이기 때문이다. 그리는 쪽(PPTX의 xfrm · 동일성 판정의 rect)만 이 함수를
+// 지난다 — 웹 렌더러는 이 패키지를 임포트할 수 없어 같은 soml 함수를 직접 부른다.
+func DrawnRect(stage soml.Stage, elem *soml.Element, r Rect) Rect {
+	bleed := elem.BleedOf()
+	if bleed == nil {
+		return r
+	}
+	x, y, w, h := bleed.Extend(r.X, r.Y, r.W, r.H, stage)
+	return Rect{X: x, Y: y, W: w, H: h}
+}

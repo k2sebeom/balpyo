@@ -424,11 +424,14 @@ func writeShapeSp(b *strings.Builder, deck *soml.Deck, slide *soml.Slide, elem *
 		return fmt.Errorf("%s:%s <%s> shape appearance is unresolved — the deck did not go through core.Resolve",
 			slide.Source, elem.Span, elem.Name)
 	}
-	spec, err := shapeSp(shapeID, elem.Name+" "+id, box.Rect, *style)
+	// 블리드가 있으면 도형은 배치 상자를 스테이지 끝까지 늘린 상자에 그려진다 (geom.DrawnRect). 글은 배치 상자에
+	// 남는다 — 늘어난 몫만큼 본문 인셋을 더한다 (웹에서 글이 배치 상자의 div에 남는 것과 같은 자리).
+	drawn := geom.DrawnRect(deck.Stage, elem, box.Rect)
+	spec, err := shapeSp(shapeID, elem.Name+" "+id, drawn, *style)
 	if err != nil {
 		return fmt.Errorf("%s:%s <%s>: %w", slide.Source, elem.Span, elem.Name, err)
 	}
-	body, err := shapeBodyXML(elem, *style, box.Rect, deck.Theme, rels)
+	body, err := shapeBodyXML(elem, *style, bleedGrowth(box.Rect, drawn), deck.Theme, rels)
 	if err != nil {
 		return fmt.Errorf("%s:%s <%s>: %w", slide.Source, elem.Span, elem.Name, err)
 	}
@@ -444,6 +447,12 @@ func writeShapeSp(b *strings.Builder, deck *soml.Deck, slide *soml.Slide, elem *
 		return fmt.Errorf("%s:%s <%s>: %w", slide.Source, elem.Span, elem.Name, err)
 	}
 	return nil
+}
+
+// bleedGrowth는 그리는 상자가 배치 상자보다 변마다 얼마나 넓은지다 (왼쪽 · 위 · 오른쪽 · 아래, 논리 px).
+// 블리드가 없으면 0이다.
+func bleedGrowth(layout, drawn geom.Rect) [4]float64 {
+	return [4]float64{layout.X - drawn.X, layout.Y - drawn.Y, drawn.Right() - layout.Right(), drawn.Bottom() - layout.Bottom()}
 }
 
 // shapeCarriesText는 도형이 자기 본문에 글자를 흡수하는가다 — 자식이 있고 그 자식이
@@ -1079,12 +1088,12 @@ func writeTextParagraph(w func(depth int, line string), elem *soml.Element, styl
 //     하나뿐이라 wrap="none"은 형제 문단까지 줄바꿈하지 않게 만들고, 그러면 그려진 도형 밖으로
 //     글자가 나가는 것이 **pre가 아닌 자식에서** 일어난다. 대가는 도형 안 `<pre>`의 긴 줄이
 //     웹에서는 넘치고 PPTX에서는 접히는 것이고, 그 갈라짐은 그 자식 하나에 갇힌다.
-func shapeBodyXML(elem *soml.Element, style soml.ShapeStyle, rect geom.Rect, theme soml.Theme, rels *slideRels) (string, error) {
+func shapeBodyXML(elem *soml.Element, style soml.ShapeStyle, growth [4]float64, theme soml.Theme, rels *slideRels) (string, error) {
 	anchor, err := bodyAnchorValue(web.ShapeAnchor(elem))
 	if err != nil {
 		return "", err
 	}
-	insets, err := bodyInsets(style.Pad)
+	insets, err := bodyInsets(style.Pad, growth)
 	if err != nil {
 		return "", err
 	}
@@ -1165,16 +1174,23 @@ func bodyAnchorValue(anchor soml.TextAnchor) (string, error) {
 //
 // 프리셋의 텍스트 영역은 인셋으로 보정하지 않는다 — 웹이 그 영역을 읽어 맞추고(web.ShapeTextRect),
 // 프리셋 rect가 박스와 갈라질 조정값(chevron)은 조정값 쪽에서 피한다(web.ShapeAdjust.Exceed).
-func bodyInsets(pad *soml.Pad) (string, error) {
-	insets := [4]int64{}
+//
+// growth는 블리드로 늘어난 몫이다 (bleedGrowth). 도형은 늘린 상자에 그려지지만 글은 배치 상자에 남아야 하므로
+// 그 몫이 인셋에 더해진다 — 웹에서는 글이 배치 상자의 div 안에 그대로 있다.
+func bodyInsets(pad *soml.Pad, growth [4]float64) (string, error) {
+	var px [4]float64
 	if pad != nil {
 		for i, side := range [4]soml.Length{pad.Left, pad.Top, pad.Right, pad.Bottom} {
 			if side.Percent {
 				return "", fmt.Errorf("shape pad cannot be a percentage (%v%%) — OOXML bodyPr insets are absolute EMU while CSS percentage padding is relative to the parent width",
 					side.Value)
 			}
-			insets[i] = EMU(side.Value)
+			px[i] = side.Value
 		}
+	}
+	insets := [4]int64{}
+	for i := range px {
+		insets[i] = EMU(px[i] + growth[i])
 	}
 	return fmt.Sprintf(`lIns="%d" tIns="%d" rIns="%d" bIns="%d"`,
 		insets[0], insets[1], insets[2], insets[3]), nil

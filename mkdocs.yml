@@ -29,6 +29,7 @@ nav:
       - SOML — 텍스트 서브셋: reference/soml/text-subset.md
       - SOML — 레이아웃: reference/soml/layout.md
       - SOML — stack: reference/soml/stack.md
+      - SOML — bleed: reference/soml/bleed.md
       - SOML — shape: reference/soml/shape.md
       - SOML — image: reference/soml/image.md
       - SOML — table: reference/soml/table.md

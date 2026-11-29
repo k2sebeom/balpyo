@@ -311,6 +311,38 @@ needs `width`/`height` in px or unitless (one of them plus a `viewBox` is enough
 enlarges, so to draw an icon bigger give `w`/`h` with `fit="cover"`. The PPTX carries the vector
 plus a PNG fallback at 2× intrinsic size.
 
+## `bleed` — reaching the slide edge
+
+Content sits inside the 64px stage margin. To make a shape or picture **reach the slide edge**
+while everything else keeps its place, add `bleed` with the edges to extend: `x` (left and
+right), `y` (top and bottom), or any of `left` `right` `top` `bottom`, space-separated.
+
+```html
+<!-- a band behind step tiles, edge to edge — works wherever the stack sits -->
+<stack w="fill">
+  <shape type="rect" fill="accent1" border="none" w="fill" h="72" at="center" bleed="x"/>
+  <row gap="lg" justify="center">…tiles…</row>
+</stack>
+
+<!-- text in the margins, photo glued to the top, right and bottom edges -->
+<row gap="xl" h="fill">
+  <col gap="md" basis="480" justify="center"><h2>Title</h2><p>Body</p></col>
+  <col grow="1"><image src="assets/photo.jpg" w="fill" h="fill" bleed="y right" alt="Team"/></col>
+</row>
+```
+
+- Only the **drawn** box grows: siblings, `--check-layout` (no off-stage or overlap warning) and
+  connectors all use the box the flow gave it. Lay the element out as if it stayed in the
+  margins, then say which edges it should reach.
+- It works at any depth — inside nested columns, a `<stack>`, or a component definition — so a
+  component's band reaches the edge in every layout.
+- Text inside a bleeding shape stays where the shape's flow box is (inside the margins).
+- A bleeding picture always fills its grown box by cropping (`cover`); `fit="contain"` with
+  `bleed` is an error. `rotate` with `bleed` is an error.
+- Bleeding down passes **under** the footer and page number, which are drawn on top — mind the
+  contrast, or bleed only `top right`.
+- Even an HTML-only build measures the deck in the browser when it uses `bleed`.
+
 ## `<table>`
 
 ```html
