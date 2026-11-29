@@ -142,7 +142,7 @@ func TestLoadDeckComponentDefinitionTypoCitesBothSites(t *testing.T) {
 // 프로젝트의 `components/`는 테마와 무관하게 덱의 어휘다.
 func TestLoadDeckExpandsProjectComponents(t *testing.T) {
 	dir := newProject(t, map[string]string{
-		"slides/001_card.slide":  "<slide>\n  <card><text>x</text></card>\n</slide>\n",
+		"slides/001_card.slide": "<slide>\n  <card><text>x</text></card>\n</slide>\n",
 		"components/card.slide": "<define name=\"card\">\n  <col pad=\"md\"><slot/></col>\n</define>\n",
 	})
 	deck, diags, err := LoadDeck(Options{ProjectDir: dir})
