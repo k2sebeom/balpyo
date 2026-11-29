@@ -2,11 +2,13 @@ package pipeline_test
 
 import (
 	"fmt"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 
 	"github.com/k2sebeom/balpyo/internal/pipeline"
+	"github.com/k2sebeom/balpyo/internal/testfonts"
 	"github.com/k2sebeom/balpyo/internal/testkit"
 )
 
@@ -31,17 +33,24 @@ func namedFontProject(t *testing.T) string {
 func TestFontDirSuppliesNamedFonts(t *testing.T) {
 	testkit.RequireChromium(t)
 	dir := namedFontProject(t)
-	fonts, err := filepath.Abs(filepath.Join("..", "..", "testdata", "fixtures", "30_theme_fonts", "themes", "arcade", "fonts"))
+	// 저장소의 테스트 글꼴(나머지 토큰의 Noto)에 Press Start 2P를 더한 디렉토리다 — 옵션은 환경 변수를 덮는다.
+	fonts := t.TempDir()
+	if err := os.CopyFS(fonts, os.DirFS(testfonts.Dir())); err != nil {
+		t.Fatal(err)
+	}
+	press, err := os.ReadFile(filepath.Join("..", "..", "testdata", "fixtures", "30_theme_fonts", "themes", "arcade", "fonts", "PressStart2P-Regular.ttf"))
 	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(fonts, "PressStart2P-Regular.ttf"), press, 0o644); err != nil {
 		t.Fatal(err)
 	}
 	result, err := pipeline.Check(pipeline.Options{ProjectDir: dir, FontDir: fonts, CheckLayout: true, Strict: true})
 	if err != nil {
 		t.Fatalf("글꼴 디렉토리가 있는데 실패했다: %v\n%s", err, result.Diagnostics)
 	}
-	faces := result.Deck.Theme.FontFaces
-	if len(faces) != 1 || faces[0].Family != "Press Start 2P" || !strings.HasSuffix(faces[0].Source, "/PressStart2P-Regular.ttf") {
-		t.Errorf("faces = %+v", faces)
+	if sources := result.Deck.Theme.FontFaces.Sources("Press Start 2P"); len(sources) != 1 || !strings.HasSuffix(sources[0], "/PressStart2P-Regular.ttf") {
+		t.Errorf("Press Start 2P faces = %v", sources)
 	}
 
 	result, err = pipeline.Check(pipeline.Options{ProjectDir: dir, CheckLayout: true, Strict: true})

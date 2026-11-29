@@ -109,6 +109,7 @@
 | [0100](0100-a-container-divider-is-an-in-flow-box-that-pptx-draws-as-a-line.md) | 컨테이너 구분선은 흐름 안의 빈 박스이고, PPTX는 그 잰 박스의 가운데에 직선을 긋는다 | #148 | 확정 |
 | [0101](0101-bleed-grows-the-drawn-box-to-the-stage-edge-after-measuring.md) | 블리드는 측정 뒤 그리는 상자만 스테이지 끝까지 늘린다 | #149 | 확정 |
 | [0102](0102-a-theme-or-project-links-font-files-and-every-engine-measures-with-them.md) | 테마와 프로젝트가 글꼴 파일을 잇고, 모든 엔진이 그 파일로 잰다 | #157 | 확정 |
+| [0103](0103-tests-measure-with-vendored-subset-fonts.md) | 테스트는 저장소에 실은 서브셋 Noto로 잰다 | #158 | 확정 |
 
 0066까지의 ADR에 나오는 `PRD §…` 인용은 커밋 `2121a0b`의 `PRD.md`를 뜻한다. 그 절이 지금 어디에
 있는지는 [0067](0067-prd-is-retired-and-its-standing-decisions-move-here.md)의 대응표가 적는다.

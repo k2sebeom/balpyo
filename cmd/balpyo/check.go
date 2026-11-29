@@ -37,7 +37,6 @@ func runCheck(args []string, stdout, stderr io.Writer) error {
 		ProjectDir:  *projectDir,
 		Theme:       *theme,
 		ThemeHome:   themeHome(),
-		FontDir:     fontDir(),
 		Strict:      *strict,
 		CheckLayout: *checkLayout,
 	})

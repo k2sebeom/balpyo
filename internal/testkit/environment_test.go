@@ -26,10 +26,11 @@ func TestParityHoldsUnderDifferentFonts(t *testing.T) {
 	if err := json.Unmarshal(src, &theme); err != nil {
 		t.Fatal(err)
 	}
-	// 제목과 본문 둘 다 — 제목만 바꾸면 한 줄짜리 자리라 rect가 움직이지 않는다.
+	// 제목과 본문 둘 다 — 제목만 바꾸면 한 줄짜리 자리라 rect가 움직이지 않는다. 고정폭도 저장소의 글꼴이다
+	// (testdata/fonts/) — 기계에 설치된 고정폭을 고르면 그 기계의 목록에 따라 판정이 흔들린다.
 	theme["font"] = []map[string]string{
-		{"name": "heading", "latin": "Courier New", "ea": "Courier New", "generic": "monospace", "scheme": "major"},
-		{"name": "body", "latin": "Courier New", "ea": "Courier New", "generic": "monospace", "scheme": "minor"},
+		{"name": "heading", "latin": "Noto Sans Mono", "ea": "Noto Sans Mono CJK KR", "generic": "monospace", "scheme": "major"},
+		{"name": "body", "latin": "Noto Sans Mono", "ea": "Noto Sans Mono CJK KR", "generic": "monospace", "scheme": "minor"},
 	}
 	swapped, err := json.Marshal(theme)
 	if err != nil {

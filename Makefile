@@ -24,10 +24,11 @@ examples: ## check that example decks and themes build with zero warnings (also 
 # 저장소 전체의 PPTX 검수: 예제 덱과 픽스처마다 `balpyo preview` 갤러리를 만든다 — 웹 스크린샷과
 # OnlyOffice로 되돌린 PPTX가 나란히 놓인다 (없으면 LibreOffice). 판정은 하지 않는다. 렌더러를 고친
 # 커밋은 이 갤러리를 보고 낸다. 한 프로젝트가 실패해도 나머지는 만들고, 실패는 첫 줄과 함께 알린다.
+# 측정은 테스트와 같은 저장소의 글꼴(testdata/fonts/)로 한다 — 갤러리가 게이트가 잰 면을 보여 준다.
 QA := preview/qa
 
 qa: ## web | PPTX review gallery for every example deck and fixture → preview/qa/<name>/index.html
-	@set -e; tmp=$$(mktemp -d); trap 'rm -rf "$$tmp"' EXIT; \
+	@set -e; export BALPYO_FONT_DIR="$${BALPYO_FONT_DIR:-$(CURDIR)/testdata/fonts}"; tmp=$$(mktemp -d); trap 'rm -rf "$$tmp"' EXIT; \
 	go build -o "$$tmp/balpyo" ./cmd/balpyo; rm -rf $(QA); mkdir -p $(QA); \
 	for dir in examples/decks/*/ testdata/fixtures/*/; do \
 		name=$$(basename $$dir); \

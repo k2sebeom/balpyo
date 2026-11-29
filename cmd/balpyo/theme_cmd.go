@@ -30,14 +30,6 @@ func themeHome() string {
 	return dir
 }
 
-// FontDirEnv는 빌드에 글꼴 디렉토리를 붙이는 환경 변수다 — 그 디렉토리의 글꼴이 같은 이름의 폰트 토큰에
-// 실린다 (pipeline.Options.FontDir). 플래그가 아니라 환경 변수인 이유: 글꼴 공급은 덱이 아니라 기계의
-// 사실이라 CI 러너 · 개발 기계가 한 번 정하고 모든 명령(build · check · watch · preview · snap)이 따른다.
-const FontDirEnv = "BALPYO_FONT_DIR"
-
-// fontDir는 빌드에 붙이는 글꼴 디렉토리다 (없으면 빈 문자열).
-func fontDir() string { return os.Getenv(FontDirEnv) }
-
 func openStore() (*themestore.Store, error) {
 	dir, err := themestore.Home()
 	if err != nil {
