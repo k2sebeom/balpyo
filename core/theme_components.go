@@ -175,6 +175,8 @@ type parsedDefine struct {
 	theme  string
 	file   string // 테마 루트 기준 경로
 	origin themeOrigin
+	// def는 파싱된 정의다 (정의로 쓸 수 없는 파일이면 nil).
+	def *soml.Component
 	// replaced는 체인의 더 아래(잎 쪽) 테마가 같은 이름을 다시 정의했다는 뜻이다 — 이 정의는 어휘에
 	// 닿지 않으므로 진단하지 않는다 (자식이 덮은 부모의 레이아웃 CSS를 검사하지 않는 것과 같다).
 	replaced bool
@@ -200,6 +202,7 @@ func themeComponents(chain []rawTheme) ([]*soml.Component, map[string]componentO
 			if def == nil {
 				continue
 			}
+			p.def = def
 			if prior, dup := seen[def.Name]; dup {
 				p.diags = append(p.diags, soml.Errorf(def.File, def.NameSpan,
 					"component <%s> is already defined at %s:%s", def.Name, prior.File, prior.NameSpan.Start))
@@ -258,6 +261,13 @@ func lintComponents(chain []rawTheme, upTo themeOrigin) soml.Diagnostics {
 			continue
 		}
 		diags = append(diags, p.diags...)
+		// 설명 없는 컴포넌트는 설치하는 사람에게만 경고한다 — 빌드는 덱 저자가 고칠 수 없는 파일을
+		// 탓하지 않는다. 테마의 컴포넌트는 그것을 쓰는 모든 덱의 어휘라, 쓰임새가 `theme info`에 보여야
+		// 덱 저자(와 에이전트)가 README를 맞춰 읽지 않고 고른다.
+		if p.def != nil && p.def.Description == "" {
+			diags = append(diags, soml.Warningf(p.def.File, p.def.NameSpan,
+				"component <%s> has no description (add description=\"…\" to <define> — balpyo theme info shows it to deck authors)", p.def.Name))
+		}
 	}
 	return diags
 }

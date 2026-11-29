@@ -1,6 +1,6 @@
 <!-- 단계 하나 — 아이콘 타일, 라벨, 설명. <image>는 <shape> 안에 들 수 없으므로 타일은 도형과 그림을
      <stack>에 겹친다. 아이콘 경로의 일부만 인자다 (icon="check" → theme:icons/check.png). -->
-<define name="step" params="icon label">
+<define name="step" params="icon label" description="One step of a process: icon tile, label and the description written inside">
   <col gap="sm" grow="1">
     <stack w="84" h="84">
       <shape type="rounded-rect" variant="icon-tile" w="84" h="84"/>

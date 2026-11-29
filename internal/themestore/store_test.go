@@ -390,7 +390,7 @@ func TestInstallReportsLint(t *testing.T) {
 // 설치는 구조 컴포넌트 정의 파일의 오류도 원본 파일의 line:col로 보고한다.
 func TestInstallReportsComponentDefinitionErrors(t *testing.T) {
 	s, gh := newStore(t)
-	files := map[string]string{"components/step.slide": "<define name=\"step\" params=\"label\">\n  <col><text>{lable}</text></col>\n</define>\n"}
+	files := map[string]string{"components/step.slide": "<define name=\"step\" params=\"label\" description=\"One step\">\n  <col><text>{lable}</text></col>\n</define>\n"}
 	child(files, "", "acme", "")
 	gh.set("acme/theme@HEAD", repo{files: files})
 	res, err := s.Install(context.Background(), mustSource(t, "github.com/acme/theme"), InstallOptions{})

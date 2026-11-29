@@ -333,10 +333,15 @@ func TestThemeInfoListsComponents(t *testing.T) {
 	}
 	want := "brand — project theme (" + filepath.Join(project, "themes", "brand") + ")\n" +
 		"extends brand-base — see: balpyo theme info brand-base\n" +
+		// 설명은 컴포넌트 줄 아래 두 칸 들여쓴 줄이다 — 대체한 컴포넌트(milestone)는 자식의 설명이다.
 		"component milestone params=year slot=yes from=brand file=components/milestone.slide\n" +
+		"  One point in time: a diamond marker on a bar, the year and what happened\n" +
 		"component step params=icon,label slot=yes from=brand-base file=components/step.slide\n" +
+		"  One step of a process: icon tile, label and the description written inside\n" +
 		"component steps params= slot=yes from=brand-base file=components/steps.slide\n" +
+		"  A row of steps\n" +
 		"component timeline params= slot=yes from=brand-base file=components/timeline.slide\n" +
+		"  A row of milestones joined into one rail\n" +
 		"\nthis theme has no README.md\n"
 	if stdout.String() != want {
 		t.Errorf("출력:\n%s\nwant\n%s", stdout.String(), want)

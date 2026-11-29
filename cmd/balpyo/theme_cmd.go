@@ -180,6 +180,12 @@ func printThemeComponents(w io.Writer, info core.ThemeInfo) {
 		}
 		fmt.Fprintf(w, "component %s params=%s slot=%s from=%s file=%s\n",
 			c.Name, strings.Join(params, ","), slot, c.Theme, c.File)
+		// 설명은 컴포넌트 줄 아래 두 칸 들여쓴 줄이다 — 공백이 든 글이라 `file=`(줄의 나머지가 경로) 뒤에
+		// 붙일 수 없고, 들여쓰기로 어느 컴포넌트의 것인지 줄 단위로 읽힌다. 빈 줄이 아니므로 머리 블록은
+		// 그대로 첫 빈 줄에서 끝난다.
+		if c.Description != "" {
+			fmt.Fprintf(w, "  %s\n", c.Description)
+		}
 	}
 }
 

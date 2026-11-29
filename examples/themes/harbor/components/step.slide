@@ -1,7 +1,7 @@
 <!-- One step of a process: a numbered badge, a label and a description (the use site's children).
      tone is optional: when it is left out the color attribute is dropped and the step-label
      variant's indigo stays. -->
-<define name="step" params="n label tone?">
+<define name="step" params="n label tone?" description="One step of a process: a numbered badge, a bold label and the description written inside">
   <col gap="sm" grow="1" basis="0">
     <shape type="ellipse" variant="step-badge" w="56" h="56">
       <text variant="step-number" align="center" anchor="center">{n}</text>

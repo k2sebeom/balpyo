@@ -28,6 +28,10 @@ type Component struct {
 	NameSpan Span
 	// Params는 선언 순서의 인자다. 순서가 사용처 속성 진단에 실리는 순서다.
 	Params []ComponentParam
+	// Description은 이 컴포넌트가 무엇에 쓰이는지 한 줄이다 (`description`, 선택). 렌더에는 쓰이지 않고
+	// 테마가 제공하는 컴포넌트를 나열하는 자리(`balpyo theme info`)가 보인다 — 쓰임새가 정의 옆에 있어야
+	// README와 따로 낡지 않는다. 공백은 접혀 있다.
+	Description string
 	// Body는 정의의 유일한 자식 요소 — 펼침의 뿌리다. 그 안의 속성 값 · 글자는 `{name}`을 담은
 	// 원문 그대로다 (치환은 펼칠 때 한다).
 	Body *Element
@@ -182,7 +186,7 @@ func useSpec(def *Component) elementSpec {
 // defineSpec은 `<define>`의 문법이다. 몸체는 슬라이드에 놓일 수 있는 콘텐츠 하나다 — 노트는
 // 슬라이드의 메타데이터이고 연결선은 슬라이드 직속의 오버레이라 컴포넌트의 몸체가 될 수 없다.
 var defineSpec = elementSpec{
-	attrs:    []string{"name", "params"},
+	attrs:    []string{"name", "params", "description"},
 	model:    modelElements,
 	children: defineChildren(),
 }
@@ -243,6 +247,14 @@ func (p *parser) fillDefine(root *Element, src string) *Component {
 	}
 	if attr, ok := root.Attr("params"); ok {
 		def.Params, def.rejected = p.parseParams(attr)
+	}
+	if attr, ok := root.Attr("description"); ok {
+		switch description := strings.Trim(collapseSpace(attr.Value), asciiSpace); {
+		case !attr.HasValue || description == "":
+			p.errorf(attr.NameSpan, "the description attribute is empty (say in one line what the component is for, or remove it)")
+		default:
+			def.Description = description
+		}
 	}
 
 	for _, child := range root.Children {

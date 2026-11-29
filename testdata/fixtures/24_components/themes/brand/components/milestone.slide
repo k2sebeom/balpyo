@@ -1,5 +1,5 @@
 <!-- brand의 시점 — 부모의 원 마커 대신 마름모와 가로 막대를 쓰고 연도를 아래에 둔다. 인자는 같다. -->
-<define name="milestone" params="year">
+<define name="milestone" params="year" description="One point in time: a diamond marker on a bar, the year and what happened">
   <col gap="xs" grow="1">
     <row gap="xs" align="center">
       <shape type="diamond" variant="marker" w="24" h="24"/>
