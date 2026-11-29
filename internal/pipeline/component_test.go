@@ -153,3 +153,21 @@ func TestLoadDeckExpandsProjectComponents(t *testing.T) {
 		t.Errorf("펼친 트리 = %s", got)
 	}
 }
+
+// 덱 테마를 읽지 못하면 그 에러는 한 번만 나온다 — 어휘를 읽는 단계와 외관을 해석하는 단계가 같은
+// 테마 체인을 읽지만, 같은 실수를 두 번 세면 저자는 고칠 것이 둘이라고 읽는다.
+func TestLoadDeckBrokenThemeIsReportedOnce(t *testing.T) {
+	dir := newProject(t, map[string]string{
+		"balpyo.json":            `{"theme": "bad"}`,
+		"themes/bad/theme.json":  `{"name":"bad","extends":"minimal"}`,
+		"themes/bad/tokens.json": `{ broken`,
+		"slides/001_title.slide": "<slide><h1>Title</h1></slide>\n",
+	})
+	_, diags, err := LoadDeck(Options{ProjectDir: dir})
+	if err == nil {
+		t.Fatal("깨진 테마가 빌드를 멈추지 않았다")
+	}
+	if len(diags) != 1 || !strings.HasPrefix(diags[0].String(), "themes/bad/tokens.json:1:3: error: ") {
+		t.Errorf("진단 = %v, want themes/bad/tokens.json의 에러 하나", diags)
+	}
+}

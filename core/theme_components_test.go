@@ -251,10 +251,15 @@ func TestLoadComponentsInstalledThemeDiagnostics(t *testing.T) {
 	}
 }
 
+// 읽지 못한 테마는 빈 어휘이고 진단은 없다 — 같은 체인을 읽는 Resolve가 그 에러를 한 번 낸다.
 func TestLoadComponentsUnknownTheme(t *testing.T) {
 	comps, diags := loadComponents(t, fstest.MapFS{}, "nope")
-	if len(diags) != 1 || diags[0].File != ConfigFile || !strings.Contains(diags[0].Message, `unknown theme "nope"`) {
-		t.Errorf("모르는 테마는 balpyo.json의 에러여야 한다: %v", diags)
+	if len(diags) != 0 {
+		t.Errorf("테마 로드 에러는 Resolve의 몫이다: %v", diags)
+	}
+	if _, resolved := themeDeckIn(t, fstest.MapFS{}, "nope", "<slide/>"); len(resolved) != 1 ||
+		resolved[0].File != ConfigFile || !strings.Contains(resolved[0].Message, `unknown theme "nope"`) {
+		t.Errorf("모르는 테마는 Resolve가 balpyo.json의 에러로 낸다: %v", resolved)
 	}
 	if names := comps.Names(); len(names) != 0 {
 		t.Errorf("names = %v", names)
