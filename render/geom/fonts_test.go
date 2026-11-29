@@ -92,3 +92,34 @@ func TestFontDiagnostics(t *testing.T) {
 		t.Error("없는 글꼴이 없으면 경고도 없다")
 	}
 }
+
+// 파일이 이어진 이름은 문서의 @font-face로 그려야 "있다"다: 같은 이름이 설치되어 있어도 그 면으로 그렸다면 실린
+// 파일이 적재되지 않은 것이다. 실린 면은 브라우저가 파일 안의 이름으로 보고하므로 이름은 비교하지 않는다.
+func TestLinkedProbesNeedTheCustomFace(t *testing.T) {
+	theme := soml.Theme{
+		Fonts:     []soml.FontToken{{Name: soml.FontHeading, Latin: "Acme Sans", EastAsian: "Noto Sans CJK KR"}},
+		FontFaces: soml.FontFaces{{Family: "acme sans", Weight: 400}},
+	}
+	probes := ThemeFontProbes(theme)
+	if !probes[0].Linked || probes[1].Linked {
+		t.Fatalf("probes = %+v, want latin만 Linked", probes)
+	}
+	installed := []*css.PlatformFontUsage{{FamilyName: "Acme Sans", GlyphCount: 6}}
+	custom := []*css.PlatformFontUsage{{FamilyName: "AcmeSans", IsCustomFont: true, GlyphCount: 6}}
+	if usesCustomFont(installed) || !usesCustomFont(custom) {
+		t.Error("usesCustomFont는 내려받은 면만 본다")
+	}
+}
+
+// 실린 파일이 그려지지 않은 경고는 설치를 권하지 않는다 — 브라우저가 그 파일을 거절한 것이다.
+func TestFontDiagnosticsForLinkedFamily(t *testing.T) {
+	theme := soml.Theme{Name: "acme",
+		Fonts:     []soml.FontToken{{Name: soml.FontHeading, Latin: "Acme Sans"}},
+		FontFaces: soml.FontFaces{{Family: "Acme Sans", Source: "themes/acme/fonts/AcmeSans.otf"}},
+	}
+	diags := FontDiagnostics(theme, []string{"Acme Sans"})
+	want := `theme "acme" font "Acme Sans" is linked to themes/acme/fonts/AcmeSans.otf, but the measuring browser did not draw with it — the browser rejected the file, so the layout was measured with a fallback font. Check that the file opens in a font viewer, or link another build of the font`
+	if len(diags) != 1 || diags[0].Message != want {
+		t.Errorf("diags = %v", diags)
+	}
+}
