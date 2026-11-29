@@ -957,6 +957,8 @@ func attrExample(name string) string {
 		return "surface"
 	case "border":
 		return "1 solid muted"
+	case soml.DividerAttr:
+		return "1 solid muted"
 	case "radius":
 		return "md"
 	case "shadow":
