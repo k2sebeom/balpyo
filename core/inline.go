@@ -65,12 +65,22 @@ func (r *resolver) resolveInlines(parent *soml.Element, parentStyle *soml.TextSt
 				appearance.Link = href
 			}
 		case soml.MarkElement:
-			// 형광펜 색은 테마의 것이다 (text.mark.highlight) — 저자 속성이 없다. 정하지 않은 테마에서
-			// 쓰면 에러이고 런은 형광펜 없이 계속한다 (어느 색으로도 조용히 칠하지 않는다).
-			if hl := r.comps.markHighlight; hl != nil {
+			// 형광펜 색은 테마의 것이다 — 저자가 고르는 것은 테마가 이름 붙인 한 벌(variant)뿐이고 색
+			// 값을 적는 속성은 없다. 면은 variant의 highlight, 없으면 text.mark.highlight다. 어디서도
+			// 오지 않으면 에러이고 런은 형광펜 없이 계속한다 (어느 색으로도 조용히 칠하지 않는다).
+			variant := r.markVariant(inline)
+			hl := r.comps.markHighlight
+			if variant.highlight != nil {
+				hl = variant.highlight
+			}
+			if hl != nil {
 				style.Highlight = ptr(*hl)
 			} else {
 				r.errorf(inline.NameSpan, "<mark> needs a highlight color, and theme %q defines none — add \"mark\": { \"highlight\": \"<color token>\" } to text in its components.json", r.theme.Name)
+			}
+			if variant.color != nil {
+				// 색 면 위의 글자색이다 (accent 면 위의 bg 글자). 안의 런은 상속-복사로 받는다.
+				style.Color = *variant.color
 			}
 		case "span":
 			// span은 자기 인라인 속성(color·weight·size — 파서 allowlist)만 적용한다. 속성 없는
@@ -103,6 +113,26 @@ func (r *resolver) resolveInlines(parent *soml.Element, parentStyle *soml.TextSt
 		inline.Appearance = appearance
 		r.resolveInlines(inline, &style)
 	}
+}
+
+// markVariant는 `<mark variant>`를 테마의 **형광펜** variant 표에서 찾는다. 속성이 없으면 빈 한 벌이다.
+// 모르는 이름은 텍스트 variant와 같은 규칙이다 — 경고 + 빈 한 벌(기본 형광펜 폴백): variant 어휘는
+// 테마의 사유물이라 다른 테마로 만든 원고가 이 테마에서 멈추면 원고의 이식성이 깨진다. 경고가 나열하는
+// 목록은 형광펜 표다 (텍스트 variant를 권하면 저자를 이 태그에 없는 방향으로 보낸다).
+func (r *resolver) markVariant(elem *soml.Element) markVariant {
+	attr, ok := r.variantAttr(elem)
+	if !ok {
+		return markVariant{}
+	}
+	names := make([]string, len(r.comps.markVariants))
+	for i, v := range r.comps.markVariants {
+		if v.name == attr.Value {
+			return v
+		}
+		names[i] = v.name
+	}
+	r.warnUnknownVariant(attr, names)
+	return markVariant{}
 }
 
 // href는 <a>의 목적지를 해석한다. 없는/빈 href는 에러다 — 목적지 없는 링크는 뜻을 정할 수

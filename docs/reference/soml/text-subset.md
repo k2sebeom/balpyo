@@ -16,7 +16,7 @@ HTML의 익숙한 텍스트 태그를 그대로 쓰는 서브셋이다. 블록 �
 | `strong` `em` `code` | 인라인 | 없음 | 블록·`<text>`·`<li>` 안. 인라인끼리 중첩 가능 |
 | `a` | 인라인 | `href` (필수) | `<a>` 안에 `<a>` 불가 |
 | `span` | 인라인 | `color` `weight` `size` | `size`는 감싼 텍스트 이하만 |
-| `mark` | 인라인 | 없음 — 형광펜 색은 테마의 것 | 블록·`<text>`·`<li>` 안 |
+| `mark` | 인라인 | `variant` — 테마가 이름 붙인 형광펜 (색은 테마의 것) | 블록·`<text>`·`<li>` 안 |
 | `br` | void | 없음 | 자기 닫힘 `<br/>`만 — 내용을 가질 수 없다 |
 
 배치 규칙에는 각각 이유가 있다:
@@ -33,9 +33,19 @@ HTML의 익숙한 텍스트 태그를 그대로 쓰는 서브셋이다. 블록 �
   변하는데 PPTX 줄간격은 문단 절대값(`spcPts`)이라 두 타깃의 글줄이 갈라진다. 작은 런은 블록의
   줄 박스 안에 앉으므로 그 문제가 없다 — 큰 수 뒤의 작은 단위(`<h1>750<span size="40">+</span></h1>`)가
   그 자리다. 같은 이유로 `<code>`는 code 역할의 크기(20px)를 끌어오지 않고 부모 크기를 따른다.
-- **`<mark>`는 속성이 없다**: 형광펜 색은 테마의 `text.mark.highlight`다 (강조색은 팔레트이고,
+- **`<mark>`는 색을 받지 않는다**: 형광펜 색은 테마의 `text.mark.highlight`다 (강조색은 팔레트이고,
   저자가 장마다 고르면 덱이 팔레트를 잃는다). 안의 런도 같은 형광펜을 받는다. 테마가 형광펜을
   정하지 않았으면 에러다 — 어느 색으로도 조용히 칠하지 않는다.
+- **`<mark variant>`는 테마가 이름 붙인 형광펜이다**: 문장 속 낱말 하나를 색 면에 넣는 강조가 그 자리다
+  (`<h1>Emphasis <mark variant="callout">callout</mark></h1>`). 한 벌은 면 색과 글자색을 함께 정하고
+  (`accent1` 면 위의 `bg` 글자), 정하지 않은 쪽은 기본 형광펜 · 감싼 글자색이 남는다. 면은 런의 형광펜이라
+  문장이 두 줄로 접히면 면도 글자와 함께 흐른다. 내장 테마 셋은 `callout`을 정한다. 테마 쪽 선언은
+  [외관 속성](../appearance.md#형광펜과-mark-variant)에 있다.
+  모르는 이름은 다른 `variant`처럼 경고이고 기본 형광펜으로 계속한다.
+- **형광펜에는 여백 · 둥근 모서리가 없다**: PPTX의 런 형광펜은 글자 칸 그대로의 사각형이라, 웹에서만 보이는
+  여백은 두 산출물의 외관을 갈라 놓는다. 면을 낱말에서 띄우려면 면 안 양 끝에 `&#160;`(줄바꿈 없는 공백)을
+  적는다 — 글자이므로 두 타깃 모두 면 안에 그린다:
+  `<mark variant="callout">&#160;Critical&#160;</mark>`.
 - **인라인은 슬라이드 직속이 될 수 없다**: 문단 없는 런은 두 타깃 어디에도 대응하는
   구조가 없다.
 - **`<li>`와 인라인 태그에는 자식 배치 속성이 없다**: `<li>`는 리스트 컨테이너의 자식이지
@@ -433,6 +443,7 @@ CSS가 0으로 명시하므로 **브라우저 기본 스타일에 기대는 값�
 | 요소만 담는 자리에 CDATA를 썼다 | `character data cannot appear directly inside <slide> (wrap it in <text>)` — 표기가 달라도 내용이다 |
 | 블록에 `role`을 썼다 | `unknown attribute role on <h1> (available attributes: variant, size, color, align, anchor, w, min-w, max-w, grow, shrink, basis, span, self, order, at, x, y, style, slot, enter)` |
 | `<span>`에 어휘 밖 속성 | `unknown attribute align on <span> (available attributes: color, weight, size)` |
+| `<mark>`에 색 속성을 썼다 | `unknown attribute fill on <mark> (available attributes: variant)` — 색은 테마의 mark variant가 정한다 |
 | `<li>`에 외관 속성을 썼다 | `unknown attribute size on <li> (available attributes: reveal)` — 외관은 `<ul>`/`<ol>`에 쓴다 |
 | `<ul variant>` | `unknown attribute variant on <ul> (available attributes: size, color, align, anchor, w, min-w, max-w, grow, shrink, basis, span, self, order, at, x, y, style, slot, enter)` |
 
@@ -452,7 +463,7 @@ CSS가 0으로 명시하므로 **브라우저 기본 스타일에 기대는 값�
 | `weight`에 400/700 수치를 썼다 | `weight takes a name — instead of "700", use "bold"` |
 | `weight`에 그 외 수치를 썼다 | `weight "600" is not allowed — there are two weights, normal (400) and bold (700) (OOXML bold is on/off, so intermediate weights would only work on the web)` |
 | 어휘 밖의 `weight` | `unknown weight "…" (available values: normal, bold)` |
-| 형광펜을 정하지 않은 테마에서 `<mark>`를 썼다 | `<mark> needs a highlight color, and theme "corp" defines none — add "mark": { "highlight": "<color token>" } to text in its components.json` |
+| 형광펜을 정하지 않은 테마에서 `<mark>`를 썼다 (면을 정한 variant도 없다) | `<mark> needs a highlight color, and theme "corp" defines none — add "mark": { "highlight": "<color token>" } to text in its components.json` |
 | `<span size>`가 감싼 텍스트보다 크다 | `<span> size 40 is larger than the surrounding text (24) — a larger run would push the line apart on the web while PPTX line spacing stays fixed; make the block larger and shrink the rest instead` |
 
 덱 전체 검증(`core.Validate`) — 다른 슬라이드를 봐야 알 수 있는 것:

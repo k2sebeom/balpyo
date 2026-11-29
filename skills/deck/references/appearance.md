@@ -63,6 +63,7 @@ look, the table look, and the `quote` and `stat` slot defaults' structure.
 | space `xs sm md lg xl 2xl` | 6 12 24 36 48 72 | 8 16 24 40 56 80 | 4 10 20 32 48 72 |
 | radius `sm md lg` | 6 12 24 | 0 2 4 | 8 16 28 |
 | `<mark>` | `tint(accent4, 75%)` | `tint(accent4, 70%)` | `shade(accent4, 55%)` |
+| `<mark variant="callout">` | `accent1` fill, `bg` text | `accent1` fill, `bg` text | `accent1` fill, `bg` text |
 
 Sizes are px / weight / line height. `body` is 24px / 1.5 in every theme: the 720px stage is
 exactly 20 body lines.

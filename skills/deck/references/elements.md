@@ -85,11 +85,13 @@ note.
 | `code` | the `mono` font at the surrounding size |
 | `a href="…"` | underlined, `accent1`, a real hyperlink in both targets (`href` required). `#<slide id>`, `#/<slide id>` or `#/<number>` links inside the deck — a PPTX slide jump; a target not in the deck (skipped slides aren't) is a warning |
 | `span color weight size` | recolour, `weight="bold"`/`"normal"` (no numbers), or a **smaller or equal** size (`<span size="28">` inside 56px text — a bigger span is an error) |
-| `mark` | highlighter in the theme's highlight colour (no attributes; a theme without one makes `<mark>` an error) |
+| `mark` | highlighter in the theme's highlight colour (a theme without one makes `<mark>` an error) |
+| `mark variant="…"` | a theme-named highlight: fill **and** text colour, e.g. a word boxed in colour inside a sentence (`<mark variant="callout">`, defined by every built-in theme: `accent1` fill, `bg` text). The box flows with the line when the sentence wraps. No padding or rounded corners (a PPTX run highlight has none) — put `&#160;` at both ends inside the mark for breathing room. No colour attributes: new variants belong in the theme's `text.mark.variants` |
 | `br` | a line break within the paragraph — `<br/>` |
 
 ```html
 <h1 size="44">EC2 gives you <mark>resizable compute</mark> in minutes.</h1>
+<h1 size="64"><mark variant="callout">&#160;Critical&#160;</mark> uptime for critical infrastructure</h1>
 <text role="title" size="56">750<span size="28">+</span></text>
 <p>Read the <a href="https://example.com/guide">guide</a> or run <code>balpyo check</code>.</p>
 ```

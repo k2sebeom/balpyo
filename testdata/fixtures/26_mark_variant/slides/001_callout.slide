@@ -1,0 +1,4 @@
+<!-- 문장 끝의 낱말 하나가 색 면에 들어간다. 면 · 글자색은 minimal이 정한 callout이다. -->
+<slide id="callout" justify="center">
+  <h1 size="64">Emphasis <mark variant="callout">callout</mark></h1>
+</slide>
