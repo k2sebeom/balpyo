@@ -108,7 +108,7 @@ Shared groups, referenced below:
 | `stack` | `align` `justify` (no `gap`/`wrap`/`cols`/`rows`) | box, child, slot, enter |
 | `spacer` | none of its own (no `w`/`h` — size it with `grow` or `basis`) | child, slot, enter |
 | `shape` | `type` `id` `alt` `d` `notch` `variant` `fill` `border` `radius` `shadow` `opacity` `rotate` `flip` | box, child, slot, enter |
-| `image` | `src` `id` `fit` `alt` `variant` `border` `radius` `shadow` `opacity` `rotate` `flip` (no `fill`) | box, child, slot, enter |
+| `image` | `src` `id` `fit` `alt` `variant` `border` `radius` `shadow` `opacity` `rotate` `flip` `tint` (no `fill`) | box, child, slot, enter |
 | `table` | `alt` `variant` (no box attributes — size its container) | child, slot, enter |
 | `tr` | none | — |
 | `th`, `td` | `colspan` `rowspan` `fill` `border` `color` `align` `anchor` | — |

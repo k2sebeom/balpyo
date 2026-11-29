@@ -652,6 +652,7 @@ theme "acme" exists both in the project's themes/acme/ and among installed theme
 | 역할의 `font`·`color`가 이 테마의 토큰이 아니다 | **에러** | 이 테마가 가진 이름을 함께 나열한다 |
 | 컴포넌트 기본값·variant·이미지·표의 `color`·`fill`·`border` 색이 이 테마의 색 토큰 참조가 아니다 (`#RRGGBB` 리터럴, 리터럴 스톱이 섞인 그라디언트) | **에러** | 자리와 문제의 조각을 가리키고 이 테마의 색 토큰을 나열한다 — 그 variant를 쓴 슬라이드가 없어도 로딩에서 멈춘다 |
 | 역할·컴포넌트 기본값·variant·표 셀의 `weight`가 1 ~ 1000 밖이다 (역할에서 생략하면 0이다) | **에러** | `text role "title" weight 6000 is out of range — weight is a CSS font-weight from 1 to 1000` |
+| 이미지 variant의 `tint`가 이 테마의 색 토큰 이름 하나가 아니다 (리터럴 · 색 함수 · 모르는 이름) | **에러** | `<image tint>`와 같은 문구다 — `tint takes a color token, not a literal ("#000000") — …`. `tint`를 담은 variant(`{"name": "logo", "tint": "fg"}`)는 그림을 그 토큰 색으로 칠한다 ([`<image>`](soml/image.md)의 `tint` 절) |
 | 도형·이미지의 `radius`·`shadow`가 이 테마의 토큰 이름이 아니다 | **에러** | `shape variant "card": unknown shadow token "nope" (available tokens: soft)` — 그 variant를 쓴 슬라이드가 없어도 로딩에서 멈춘다 |
 | 컴포넌트 기본값·variant의 `font`가 이 테마의 폰트 토큰이 아니다 · `lineHeight`가 0 이하다 | **에러** | 그 값의 자리를 가리키고 이 테마의 폰트 이름을 나열한다 — `text variant "kicker" font "display" is not a font token of this theme (this theme: heading, body, mono)` · `text variant "tight" lineHeight 0 must be greater than 0 — lineHeight is a multiple of the font size` |
 | 역할·컴포넌트 기본값·variant의 `tracking`이 −0.1 ~ 0.5 밖이거나 `case`가 `upper`·`none`이 아니다 | **에러** | `… tracking 0.8 is out of range …` · `… case "lower" is unknown (available values: upper, none)` |
