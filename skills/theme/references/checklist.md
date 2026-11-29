@@ -88,8 +88,9 @@ Components
       tokens single token names only. This is checked even for variants no slide uses.
 - [ ] A component default names a `tag` **or** a `layout` + `slot` (a real slot of that
       layout), never both and never neither.
-- [ ] Text variants and defaults carry only `size` `weight` `color` `tracking` `case` (no
-      `font`, `lineHeight`, `align`).
+- [ ] Text variants and defaults carry only `size` `weight` `color` `tracking` `case` `font`
+      `lineHeight` (no `align`); every `font` is a font token name of this theme and every
+      `lineHeight` is > 0.
 - [ ] `shape.default` has only `fill` `border` `radius`; `image.default` is `{}`; image variants
       have no `fill`.
 - [ ] Every `tracking` is within −0.1 … 0.5 and every `case` is `upper` or `none`.

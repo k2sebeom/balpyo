@@ -1,0 +1,29 @@
+# slide 1 cover
+textbox "text s0.0" ph=body/2
+  ¶ start | "Field notes"{mono 13.5pt b tracking=1.35pt upper accent1}
+textbox "h1 s0.1" ph=ctrTitle/0
+  ¶ start | "고정폭 라벨"{heading 42pt b fg}
+textbox "text s0.2" ph=subTitle/1
+  ¶ start | "역할은 그대로, 글꼴만 테마가 바꾼다"{heading 27pt b muted}
+# slide 2 labels
+textbox "text s1.0"
+  ¶ start | "Release 2.4"{mono 13.5pt b tracking=1.35pt upper accent1}
+textbox "h2 s1.1"
+  ¶ start | "무엇이 바뀌었나"{heading 27pt b fg}
+textbox "p s1.2"
+  ¶ start | "테마가 글꼴 토큰 이름으로 variant의 서체를 정한다. 저자는 슬라이드마다 역할을 바꿔 적지 않고, 테마를 갈면 라벨의 서체도 함께 바뀐다. 이 문단은 줄높이만 좁힌 variant라 다른 본문보다 촘촘하다."{body 18pt fg}
+textbox "text s1.3.0"
+  ¶ start | "build 1842"{mono 12pt muted}
+textbox "text s1.3.1"
+  ¶ start | "2026-11-29"{mono 12pt muted}
+textbox "text s1.3.2"
+  ¶ start | "본문 글꼴의 캡션"{body 13.5pt muted}
+# slide 3 stat
+textbox "h2 s2.0" ph=title/0
+  ¶ start | "빌드 시간"{heading 27pt b fg}
+textbox "p s2.1" ph=body/1
+  ¶ start | "-38%"{heading 72pt b accent1}
+textbox "p s2.2" ph=body/2
+  ¶ start | "p95 build time"{mono 21pt b fg}
+textbox "p s2.3" ph=body/3
+  ¶ start | "측정 패스와 굽기 패스를 나눈 뒤의 값이다."{body 18pt fg}

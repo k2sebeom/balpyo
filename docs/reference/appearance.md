@@ -216,6 +216,37 @@ slides/006_variant.slide:6:16: warning: variant "hero" is not in the theme — c
   `text variant "kicker" tracking 0.8 is out of range — tracking is a multiple of the font size (em) between -0.1 and 0.5` ·
   `text variant "kicker" case "lower" is unknown (available values: upper, none)`.
 
+### 글꼴과 줄높이 — 역할을 바꾸지 않고 서체를 바꾼다
+
+역할이 정하는 글꼴(`font`)과 줄높이(`lineHeight`)는 `components.json`의 **variant와 컴포넌트 기본값**(태그
+기본값 · 슬롯 기본값)도 정할 수 있다. 역할은 그대로다 — 고정폭 키커는 여전히 자기 역할의 크기 · 굵기
+규칙 위에 있고, 테마가 정하지 않은 필드는 아래 단의 값이 남는다. 저자 속성은 없다.
+
+| 필드 | 값 | 뜻 |
+|---|---|---|
+| `font` | 이 테마의 폰트 토큰 이름 (`heading` · `body` · `mono` · 테마가 더한 이름) | 서체 — 패밀리 문자열이 아니라 토큰 이름이다 |
+| `lineHeight` | 0보다 큰 수 (글자 크기의 배수) | 줄높이 — 역할의 줄높이를 덮는다 |
+
+```json
+"componentDefaults": [
+  { "layout": "stat", "slot": "value", "font": "heading", "size": 96, "weight": 700, "color": "accent1", "lineHeight": 1.0 }
+],
+"variants": [
+  { "name": "kicker", "font": "mono", "size": 18, "weight": 700, "color": "accent1", "tracking": 0.1, "case": "upper" },
+  { "name": "dense",  "lineHeight": 1.1 }
+]
+```
+
+- **글꼴은 참조로 남는다.** 웹은 그 토큰의 CSS 변수(`var(--balpyo-font-mono)`)를 받고, PPTX는 역할의
+  글꼴과 같은 길을 지난다 — `major`/`minor` 자리가 있는 토큰은 테마 글꼴 참조(`+mj-lt` · `+mn-lt`),
+  자리가 없는 토큰(`mono`)은 그 토큰의 `latin` · `ea` typeface다. 어느 쪽이든 편집 가능한 글자다.
+- **줄높이도 역할과 같다.** 웹은 `line-height` 배수, PPTX는 크기 × 배수의 절대 줄간격(`a:spcPts`)이다.
+- 우선순위는 위 캐스케이드 그대로다: 역할 < 태그 기본값 < 슬롯 기본값 < variant. 인라인 글꼴 · 줄높이
+  속성은 없으므로 variant가 가장 높은 단이다.
+- 없는 폰트 이름과 0 이하의 줄높이는 테마 로드 에러다 (그 variant를 쓴 슬라이드가 없어도):
+  `text variant "kicker" font "display" is not a font token of this theme (this theme: heading, body, mono)` ·
+  `text variant "tight" lineHeight 0 must be greater than 0 — lineHeight is a multiple of the font size`.
+
 ## 토큰 색은 참조로 남는다 — 제품의 핵심 계약
 
 `color="accent1"`·`fill="surface"` 같은 토큰 색은 해석 후에도 **토큰 이름으로** 남고,

@@ -344,6 +344,10 @@ type textComponentDefaultFile struct {
 	Color    *string  `json:"color"`
 	Tracking *float64 `json:"tracking"`
 	Case     *string  `json:"case"`
+	// Font·LineHeight는 variant와 같다 (textVariantFile) — 자리가 서체를 정하는 경우가 있다: 통계
+	// 레이아웃의 수치를 제목 서체로 세우는 것은 그 자리의 성질이지, 슬라이드마다 저자가 고를 일이 아니다.
+	Font       *string  `json:"font"`
+	LineHeight *float64 `json:"lineHeight"`
 }
 
 // key는 기본값 한 줄의 주인 이름이다 — 상속 병합과 로드가 같은 열쇠를 쓴다.
@@ -366,6 +370,12 @@ type textVariantFile struct {
 	Color    *string  `json:"color"`
 	Tracking *float64 `json:"tracking"`
 	Case     *string  `json:"case"`
+	// Font는 이 테마의 글꼴 토큰 이름이다 (heading · body · mono …). 역할은 바꾸지 않는다 — 고정폭
+	// 키커는 여전히 자기 역할의 크기 · 굵기 규칙 위에 얹힌다. 이름이라 PPTX에서도 그 토큰의 typeface
+	// 경로(fontScheme 참조 또는 리터럴)를 그대로 지난다.
+	Font *string `json:"font"`
+	// LineHeight는 역할과 같은 글자 크기의 배수다.
+	LineHeight *float64 `json:"lineHeight"`
 }
 
 type shapeComponentsFile struct {
@@ -887,6 +897,9 @@ func componentsFromFile(file componentsFile, theme soml.Theme) (components, erro
 		if err := typographyPatch(&patch, fmt.Sprintf("text.componentDefaults %q", d.key()), d.Tracking, d.Case); err != nil {
 			return comps, declAt(err, entry...)
 		}
+		if err := fontPatch(&patch, theme, fmt.Sprintf("text.componentDefaults %q", d.key()), d.Font, d.LineHeight); err != nil {
+			return comps, declAt(err, entry...)
+		}
 		if d.Color != nil {
 			c, err := themeColor(theme, fmt.Sprintf("text.componentDefaults %q color", d.key()), *d.Color)
 			if err != nil {
@@ -936,6 +949,9 @@ func componentsFromFile(file componentsFile, theme soml.Theme) (components, erro
 			patch.weight = v.Weight
 		}
 		if err := typographyPatch(&patch, fmt.Sprintf("text variant %q", v.Name), v.Tracking, v.Case); err != nil {
+			return comps, declAt(err, entry...)
+		}
+		if err := fontPatch(&patch, theme, fmt.Sprintf("text variant %q", v.Name), v.Font, v.LineHeight); err != nil {
 			return comps, declAt(err, entry...)
 		}
 		if v.Color != nil {
@@ -1386,6 +1402,33 @@ func typographyPatch(patch *textPatch, owner string, tracking *float64, textCase
 		default:
 			return fmt.Errorf("%s case %q is unknown (available values: upper, none)", owner, *textCase)
 		}
+	}
+	return nil
+}
+
+// fontPatch는 컴포넌트 기본값 · variant의 글꼴과 줄높이를 패치에 싣는다.
+//
+// 글꼴은 **이 테마의 토큰 이름**만 받는다 (패밀리 문자열은 에러): 이름으로 남아야 웹은 그 토큰의 CSS
+// 변수를, PPTX는 그 토큰의 fontScheme 참조를 낸다 — 패밀리를 직접 적으면 테마 글꼴 편집을 따라가지
+// 못하는 글이 생긴다. 토큰 표는 extends 병합이 끝난 것이라 자식이 더한 글꼴도 찾는다. 로드 시점에
+// 판정하는 이유는 색과 같다: 그 variant를 쓴 슬라이드가 없어도 틀린 이름이 테마 파일의 자리에서 멈춘다.
+//
+// 줄높이는 역할과 같은 규칙이다 (0 이하이면 글줄이 보이지 않는다).
+func fontPatch(patch *textPatch, theme soml.Theme, owner string, font *string, lineHeight *float64) error {
+	if font != nil {
+		role := soml.FontRole(*font)
+		if _, ok := theme.Font(role); !ok {
+			return declAt(fmt.Errorf("%s font %q is not a font token of this theme (this theme: %s)",
+				owner, *font, fontRoleList(themeFontNames(theme))), atKey("font"))
+		}
+		patch.font = &role
+	}
+	if lineHeight != nil {
+		if *lineHeight <= 0 {
+			return declAt(fmt.Errorf("%s lineHeight %g must be greater than 0 — lineHeight is a multiple of the font size",
+				owner, *lineHeight), atKey("lineHeight"))
+		}
+		patch.lineHeight = ptr(*lineHeight)
 	}
 	return nil
 }
