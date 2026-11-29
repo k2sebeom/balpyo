@@ -1,0 +1,12 @@
+<!-- 고객 사례 장 — 오른쪽 기둥의 회색 패널이 위 · 오른쪽 끝까지 간다. 패널 안 글은 배치 상자에 남는다 (PPTX는 늘어난
+     몫만큼 본문 인셋을 더한다). 아래 띠는 아래 끝까지 가고 크롬이 그 위에 그려진다. -->
+<slide id="panel">
+  <row gap="xl" grow="1">
+    <col gap="md" grow="1">
+      <h2>Customer story</h2>
+      <p>A panel in the right column reaches the top and right edges.</p>
+    </col>
+    <shape type="rect" fill="surface" basis="360" pad="lg" bleed="top right"><text role="heading">Acme Corp</text><text>Moved every deck to SOML.</text></shape>
+  </row>
+  <shape type="rect" fill="accent2" border="none" w="fill" h="24" bleed="x bottom"/>
+</slide>

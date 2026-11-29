@@ -235,7 +235,8 @@ func WebLayout(deck *soml.Deck, g *geom.Geometry) ([]LayoutSlide, error) {
 				return fmt.Errorf("%s: %s <%s> has no measured box", slide.Source, id, elem.Name)
 			}
 			n := LayoutNode{Name: elem.Name + " " + id, Ph: webPlaceholder(slide, elem)}
-			rect := box.Rect
+			// 객체의 rect는 **그리는 상자**다 — 블리드가 있으면 잰 배치 상자를 스테이지 끝까지 늘린 것이다.
+			rect := geom.DrawnRect(deck.Stage, elem, box.Rect)
 			switch kind {
 			case soml.KindBlock:
 				style := elem.TextStyle()

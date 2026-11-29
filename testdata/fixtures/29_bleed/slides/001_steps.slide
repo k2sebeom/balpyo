@@ -1,0 +1,15 @@
+<!-- 템플릿의 단계 장 — 아이콘 타일 뒤의 띠가 슬라이드 끝에서 끝까지 간다. 컴포넌트가 열 안에 한 번 더 들어 있어도
+     (중첩) 띠는 스테이지 끝에 닿는다: 늘린 상자는 잰 배치 상자에서 나오고, 그 상자가 어디 있는지는 측정이 안다. -->
+<slide id="steps">
+  <h2>How a deck ships</h2>
+  <row gap="xl">
+    <col gap="md" basis="180"><p>Three steps.</p></col>
+    <col grow="1">
+      <steps>
+        <step label="Write"/>
+        <step label="Measure"/>
+        <step label="Bake"/>
+      </steps>
+    </col>
+  </row>
+</slide>

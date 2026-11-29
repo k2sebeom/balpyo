@@ -1,0 +1,13 @@
+<!-- 템플릿의 사진 장 — 글은 콘텐츠 여백 안에 있고 사진은 위 · 오른쪽 · 아래 스테이지 끝에 붙는다. 사진의 배치 상자는
+     행의 오른쪽 칸 그대로라 글의 자리가 바뀌지 않는다. 아래로 늘어난 사진 위에 크롬(꼬리글 · 쪽 번호)이 그려진다. -->
+<slide id="photo">
+  <row gap="xl" h="fill">
+    <col gap="md" basis="480" justify="center">
+      <h2>Photo to the edge</h2>
+      <p>The text stays inside the content margins while the photo meets the stage edge.</p>
+    </col>
+    <col grow="1">
+      <image src="assets/photo.jpg" w="fill" h="fill" bleed="y right" alt="Photo"/>
+    </col>
+  </row>
+</slide>
