@@ -149,6 +149,45 @@ prints `this theme has no README.md`; then an unknown `variant` warning lists th
 the theme has, and an installed theme's files are readable under `~/.balpyo/themes/<name>/`.
 What the three built-in themes look like is summarised in `references/appearance.md`.
 
+**Use the theme's components when it has them.** The header lines of `theme info` (everything
+before the first blank line) also list the theme's **structural components** — tags such as
+`<step>` or `<timeline>` that the theme defines out of ordinary shapes, pictures and text, one
+line each, sorted by name, inherited ones included:
+
+```text
+component step params=icon,label,note?,tone? slot=yes from=acme file=components/step.slide
+component steps params= slot=yes from=acme file=components/steps.slide
+```
+
+`params=` are the attributes the tag takes, in order (a trailing `?` means optional — leave it
+out and the component does without it); `slot=yes` means it takes children (`<step …>…</step>`),
+`slot=no` that it is an empty tag (`<marker …/>`); `from=` is the theme in the `extends` chain
+that defines it. When the theme provides a component for what a slide needs, write the
+component instead of hand-assembling the same thing from `<row>`, `<shape>` and `<image>`:
+the theme owns its icon tile, colours and spacing, and a theme swap re-draws it.
+
+```html
+<slide id="flow">
+  <h2>How a deck ships</h2>
+  <steps>
+    <step icon="check" label="Write">Author slides in <strong>SOML</strong></step>
+    <step icon="arrow" label="Measure" note="under a second" grow="2">The browser lays them out</step>
+  </steps>
+</slide>
+```
+
+A component also takes the placement attributes of its root element (`grow`, `slot`, `enter`,
+`at`, …) — they go to where it sits, not to its inside. Its children follow the rules of the
+element its slot sits in (inline text here). Read the README for what each component is for.
+`this theme has no components` means there are none: build from the ordinary vocabulary.
+
+There is **no fallback**: a deck using `<step>` builds only with a theme that defines it.
+Switching to a theme without it fails with
+`<step> is a component that theme "minimal" does not define (defined by: acme)` — pick a theme
+that defines it, or rewrite those slides. A project may also define its own components under
+the project's `components/*.slide` (same file format as a theme's — see the theme skill); they
+are not listed by `theme info`, and may not reuse a name the theme already defines.
+
 **Then delete the three scaffold slides before writing your own.** They carry ids `cover`,
 `what`, and `end`, and a hand-written slide reusing one collides:
 `slide ID "cover" collides with slides/001_title.slide:2:12 (give one of them a different id, or remove the slide you do not need)`.

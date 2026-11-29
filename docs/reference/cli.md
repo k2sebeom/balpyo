@@ -592,7 +592,7 @@ balpyo theme update [name...]
 |---|---|
 | `install` | 저장소를 받아(경로면 그 디렉토리를 복사해) 테마를 설치한다. 이름을 주지 않으면 찾은 테마 전부, 주면 그 테마와 같은 저장소 안의 `extends` 부모. `--force`는 다른 출처에서 설치한 같은 이름을 갈아 끼운다 |
 | `list` | 쓸 수 있는 테마를 자리별로 나열한다 — 내장, 설치한 테마(출처·커밋), `--project`의 `themes/`. 겹치는 이름을 표시한다 |
-| `info` | 테마 하나가 어디서 왔는지(내장 · `--project`의 `themes/` · 설치한 테마)와 부모를 적고, 테마의 `README.md`를 그대로 출력한다 |
+| `info` | 테마 하나가 어디서 왔는지(내장 · `--project`의 `themes/` · 설치한 테마)와 부모, 테마가 제공하는 컴포넌트를 적고, 테마의 `README.md`를 그대로 출력한다 |
 | `remove` | 설치한 테마를 지운다. 남는 설치한 테마가 상속하는 테마는 지우지 않는다 |
 | `update` | 설치한 테마를 기록한 출처·ref에서 다시 받는다 (경로에서 설치한 테마는 그 디렉토리에서 다시 복사한다) (이름을 주지 않으면 출처를 아는 테마 전부). 같은 저장소의 테마는 한 번에 받는다 |
 
@@ -639,19 +639,40 @@ see: balpyo theme info acme
 ```
 
 `info`는 이름을 빌드와 같은 규칙으로 찾는다 — `balpyo.json`에 적을 수 있는 이름이면 무엇이든 받는다.
-첫 줄은 자리, 부모가 있으면 둘째 줄은 부모를 볼 명령이고, 빈 줄 뒤가 `README.md`의 내용 그대로다.
-부모의 README는 합치지 않는다. README가 없는 테마는 `this theme has no README.md`를 적고 성공한다.
-무엇을 적는지는 [테마 패키지](theme.md#readmemd-덱-저자에게-쓰는-글)에 있다.
+첫 줄은 자리, 부모가 있으면 둘째 줄은 부모를 볼 명령, 그 뒤가 컴포넌트 목록이고, 빈 줄 뒤가
+`README.md`의 내용 그대로다. 머리 줄들은 처음 나오는 빈 줄에서 끝난다. 부모의 README는 합치지 않는다.
+README가 없는 테마는 `this theme has no README.md`를 적고 성공한다. 무엇을 적는지는
+[테마 패키지](theme.md#readmemd-덱-저자에게-쓰는-글)에 있다.
 
 ```
 $ balpyo theme info acme-dark
 acme-dark — installed theme (/home/me/.balpyo/themes/acme-dark)
 extends acme — see: balpyo theme info acme
+component milestone params=year slot=yes from=acme-dark file=components/milestone.slide
+component step params=icon,label,note?,tone? slot=yes from=acme file=components/step.slide
+component steps params= slot=yes from=acme file=components/steps.slide
 
 # acme-dark
 
 The dark variant of acme for stages and demos. …
 ```
+
+컴포넌트 목록은 이 테마로 빌드한 덱이 태그로 쓸 수 있는 구조 컴포넌트 전부다 — `extends` 체인에서
+물려받은 것을 포함하고, 자식 테마가 같은 이름을 다시 정의했으면 자식의 것이다. 프로젝트 루트의
+`components/`는 덱 한 벌의 것이라 목록에 없다. 컴포넌트마다 한 줄이고 이름순이며, 필드의 순서와 모양은
+고정이다:
+
+| 필드 | 뜻 |
+|---|---|
+| `component <이름>` | 사용처의 태그 이름 (`<step …>`) |
+| `params=` | 선언 순서의 인자, 쉼표로 구분. `?`로 끝나면 생략할 수 있다. 인자가 없으면 빈 값 |
+| `slot=` | `yes`면 사용처의 자식을 받는다 (`<step …>…</step>`), `no`면 빈 태그로 쓴다 (`<marker …/>`) |
+| `from=` | 정의를 가진 테마 — 물려받았으면 부모의 이름 |
+| `file=` | 그 테마 디렉토리 기준의 정의 파일. 줄의 끝까지가 값이다 |
+
+컴포넌트가 없는 테마(내장 테마 셋 포함)는 그 자리에 `this theme has no components` 한 줄을 적는다.
+부모를 찾지 못하는 등 `extends` 체인을 읽을 수 없으면 `components cannot be listed: …` 한 줄을 적고 README는
+그대로 낸다. 파싱에 실패한 정의 파일은 목록에 없다 — 그 진단은 빌드가 낸다.
 
 종료 코드는 성공 0, 실패 1이다. 실패한 설치는 홈을 바꾸지 않는다.
 
