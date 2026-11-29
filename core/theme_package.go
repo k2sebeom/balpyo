@@ -239,6 +239,8 @@ type fontTok struct {
 	EA      string `json:"ea"`
 	Generic string `json:"generic"`
 	Scheme  string `json:"scheme"`
+	// Files는 두 슬롯의 이름에 잇는 테마의 글꼴 파일이다 (theme_fonts.go). 선택이다.
+	Files *fontFilesTok `json:"files"`
 }
 
 type spaceTok struct {
@@ -309,9 +311,24 @@ type textComponentsFile struct {
 
 // textMarkFile은 형광펜 절이다. 색은 **단색** 토큰 참조다 (변형 포함) — PPTX `a:highlight`가
 // 색 하나(`CT_Color`)만 담으므로 그라디언트는 에러다.
+//
+// Variants는 이름 붙은 형광펜이다 (`<mark variant="callout">`) — 문장 속 낱말 하나를 색 면에
+// 넣는 강조가 그 자리다. 한 벌이 정하는 것은 면 색(highlight)과 글자색(color) 둘뿐이다: 둘 다
+// 런의 성질이라 웹의 인라인 배경 · 글자색과 PPTX 런의 `a:highlight` · `a:solidFill`이 같은 그림을
+// 그린다. 여백 · 둥근 모서리는 받지 않는다 — PPTX 런 하이라이트는 글자 칸 그대로의 사각형이라
+// 그 값은 웹에서만 보이고, 한 타깃만 그리는 외관은 두 산출물의 외관을 갈라 놓는다.
 type textMarkFile struct {
-	Comment   string `json:"$comment"`
-	Highlight string `json:"highlight"`
+	Comment   string            `json:"$comment"`
+	Highlight string            `json:"highlight"`
+	Variants  []markVariantFile `json:"variants"`
+}
+
+// markVariantFile은 이름 붙은 형광펜 한 벌이다. 정하지 않은 필드는 아래 단의 값이 남는다 — 면은
+// text.mark.highlight, 글자색은 감싼 텍스트의 색이다.
+type markVariantFile struct {
+	Name      string  `json:"name"`
+	Highlight string  `json:"highlight"`
+	Color     *string `json:"color"`
 }
 
 type textRoleFile struct {
@@ -344,6 +361,10 @@ type textComponentDefaultFile struct {
 	Color    *string  `json:"color"`
 	Tracking *float64 `json:"tracking"`
 	Case     *string  `json:"case"`
+	// Font·LineHeight는 variant와 같다 (textVariantFile) — 자리가 서체를 정하는 경우가 있다: 통계
+	// 레이아웃의 수치를 제목 서체로 세우는 것은 그 자리의 성질이지, 슬라이드마다 저자가 고를 일이 아니다.
+	Font       *string  `json:"font"`
+	LineHeight *float64 `json:"lineHeight"`
 }
 
 // key는 기본값 한 줄의 주인 이름이다 — 상속 병합과 로드가 같은 열쇠를 쓴다.
@@ -366,6 +387,12 @@ type textVariantFile struct {
 	Color    *string  `json:"color"`
 	Tracking *float64 `json:"tracking"`
 	Case     *string  `json:"case"`
+	// Font는 이 테마의 글꼴 토큰 이름이다 (heading · body · mono …). 역할은 바꾸지 않는다 — 고정폭
+	// 키커는 여전히 자기 역할의 크기 · 굵기 규칙 위에 얹힌다. 이름이라 PPTX에서도 그 토큰의 typeface
+	// 경로(fontScheme 참조 또는 리터럴)를 그대로 지난다.
+	Font *string `json:"font"`
+	// LineHeight는 역할과 같은 글자 크기의 배수다.
+	LineHeight *float64 `json:"lineHeight"`
 }
 
 type shapeComponentsFile struct {
@@ -401,6 +428,9 @@ type imageVariantFile struct {
 	Border *string `json:"border"`
 	Radius *string `json:"radius"`
 	Shadow *string `json:"shadow"`
+	// Tint는 그림을 칠하는 색 토큰이다 — `<image tint>`와 같은 값 문법(imageTint)을 지난다. 로고 벽처럼 덱
+	// 저자가 `variant` 하나로 테마를 따라가는 그림을 쓰게 하는 자리다.
+	Tint *string `json:"tint"`
 }
 
 // tableComponentsFile은 표 셀 외관 원본 스키마다. shape/image와 달리 `variants`
@@ -450,6 +480,13 @@ type imageVariant struct {
 	patch imagePatch
 }
 
+// markVariant는 이름 붙은 형광펜 하나다 (text.mark.variants). nil 필드는 정하지 않은 것이다.
+type markVariant struct {
+	name      string
+	highlight *soml.Color
+	color     *soml.Color
+}
+
 type components struct {
 	textRoles             map[soml.TextRole]soml.TextStyle
 	textComponentDefaults map[string]textPatch
@@ -465,6 +502,9 @@ type components struct {
 	code             codeComponents
 	// markHighlight는 `<mark>`의 형광펜 색이다 (text.mark.highlight). 테마가 정하지 않으면 nil이다.
 	markHighlight *soml.Color
+	// markVariants는 이름 붙은 형광펜이다 (text.mark.variants) — 선언 순서 그대로다 (모르는
+	// variant 경고가 나열하는 순서).
+	markVariants []markVariant
 	// connectorDefault · connectorVariants는 연결선 캐스케이드의 테마 단이다 (connector.go).
 	connectorDefault  connectorPatch
 	connectorVariants []connectorVariant
@@ -498,6 +538,12 @@ type rawTheme struct {
 	slotLayouts map[string]string
 	// assets는 `assets/` 아래 파일의 색인이다 (테마 루트 기준 경로 → 자리 · 주인). 파일 단위로 병합된다.
 	assets map[string]rawAsset
+	// fonts는 `fonts/` 아래 파일의 색인이다 — assets와 같은 모양 · 같은 병합(파일 단위)이다.
+	fonts map[string]rawAsset
+	// defines는 `components/` 아래 구조 컴포넌트 정의 파일의 원문이다 (파일 이름순). 병합하지 않고
+	// 테마마다 따로 둔다 — 컴포넌트는 파일이 아니라 정의의 이름 단위로 대체되므로 파싱한 뒤에야
+	// 병합할 수 있다 (theme_components.go).
+	defines []rawDefine
 	// origin은 이 선언을 읽은 자리다 (내장 · 로컬 · 설치) — 병합에는 쓰이지 않는다.
 	origin themeOrigin
 	// dir · sources는 읽은 디렉토리와 JSON 파일 원문(파일 이름 → 바이트)이다 — 병합에는 쓰이지
@@ -556,6 +602,12 @@ func readRawTheme(fsys fs.FS, dir string) (rawTheme, error) {
 	if raw.assets, err = readThemeAssets(fsys, dir, raw.manifest.Name); err != nil {
 		return raw, err
 	}
+	if raw.fonts, err = readThemeFiles(fsys, dir, themeFontDir, raw.manifest.Name); err != nil {
+		return raw, err
+	}
+	if raw.defines, err = readDefines(fsys, path.Join(dir, componentDir)); err != nil {
+		return raw, err
+	}
 	raw.dir = dir
 	raw.sources = map[string][]byte{"theme.json": manifestBytes}
 	for _, name := range []string{"tokens.json", "components.json"} {
@@ -597,6 +649,12 @@ func buildThemePackage(raw rawTheme) (themePackage, error) {
 	if err := requireTokenWiring(tokens); err != nil {
 		return pkg, declIn("tokens.json", err)
 	}
+	// 글꼴 파일은 완전성 검사 **뒤**다 — 파일을 이을 토큰의 이름이 먼저 맞아야 한다.
+	faces, err := loadThemeFonts(raw.tokens.Font, raw.fonts)
+	if err != nil {
+		return pkg, declIn("tokens.json", err)
+	}
+	tokens.FontFaces = faces
 	pkg.tokens = tokens
 
 	comps, err := componentsFromFile(raw.components, tokens)
@@ -880,6 +938,9 @@ func componentsFromFile(file componentsFile, theme soml.Theme) (components, erro
 		if err := typographyPatch(&patch, fmt.Sprintf("text.componentDefaults %q", d.key()), d.Tracking, d.Case); err != nil {
 			return comps, declAt(err, entry...)
 		}
+		if err := fontPatch(&patch, theme, fmt.Sprintf("text.componentDefaults %q", d.key()), d.Font, d.LineHeight); err != nil {
+			return comps, declAt(err, entry...)
+		}
 		if d.Color != nil {
 			c, err := themeColor(theme, fmt.Sprintf("text.componentDefaults %q color", d.key()), *d.Color)
 			if err != nil {
@@ -915,6 +976,31 @@ func componentsFromFile(file componentsFile, theme soml.Theme) (components, erro
 		}
 		comps.markHighlight = &c
 	}
+	if m := file.Text.Mark; m != nil {
+		for _, v := range m.Variants {
+			entry := []declStep{atKey("text"), atKey("mark"), atKey("variants"), atEntry("name", v.Name)}
+			where := fmt.Sprintf("text.mark variant %q", v.Name)
+			variant := markVariant{name: v.Name}
+			if v.Highlight != "" {
+				c, err := themeColor(theme, where+" highlight", v.Highlight)
+				if c.IsGradient() {
+					err = fmt.Errorf("%s highlight %q cannot be a gradient — a highlight is one color (PPTX a:highlight holds a single color)", where, v.Highlight)
+				}
+				if err != nil {
+					return comps, declAt(err, append(entry, atKey("highlight"))...)
+				}
+				variant.highlight = &c
+			}
+			if v.Color != nil {
+				c, err := themeColor(theme, where+" color", *v.Color)
+				if err != nil {
+					return comps, declAt(err, append(entry, atKey("color"))...)
+				}
+				variant.color = &c
+			}
+			comps.markVariants = append(comps.markVariants, variant)
+		}
+	}
 
 	for _, v := range file.Text.Variants {
 		var patch textPatch
@@ -929,6 +1015,9 @@ func componentsFromFile(file componentsFile, theme soml.Theme) (components, erro
 			patch.weight = v.Weight
 		}
 		if err := typographyPatch(&patch, fmt.Sprintf("text variant %q", v.Name), v.Tracking, v.Case); err != nil {
+			return comps, declAt(err, entry...)
+		}
+		if err := fontPatch(&patch, theme, fmt.Sprintf("text variant %q", v.Name), v.Font, v.LineHeight); err != nil {
 			return comps, declAt(err, entry...)
 		}
 		if v.Color != nil {
@@ -1160,7 +1249,22 @@ func imageVariantPatchFromFile(theme soml.Theme, v imageVariantFile) (imagePatch
 			return patch, declAt(err, atKey("shadow"))
 		}
 	}
+	if v.Tint != nil {
+		if patch.tint, err = themeTint(theme, *v.Tint); err != nil {
+			return patch, declAt(err, atKey("tint"))
+		}
+	}
 	return patch, nil
+}
+
+// themeTint는 테마 파일의 `tint`다 — 슬라이드의 `<image tint>`와 같은 함수(imageTint)를 지난다.
+func themeTint(theme soml.Theme, raw string) (*soml.Color, error) {
+	r := &resolver{theme: theme, tokensOnly: true}
+	c, ok := r.imageTint("tint", raw, soml.Span{})
+	if err := themeValueErr(r, ok); err != nil {
+		return nil, err
+	}
+	return &c, nil
 }
 
 // themeFill · themeBorder · themeColor는 테마 파일의 외관 문자열을 **저자의 값 문법 그대로** 읽는다 —
@@ -1379,6 +1483,33 @@ func typographyPatch(patch *textPatch, owner string, tracking *float64, textCase
 		default:
 			return fmt.Errorf("%s case %q is unknown (available values: upper, none)", owner, *textCase)
 		}
+	}
+	return nil
+}
+
+// fontPatch는 컴포넌트 기본값 · variant의 글꼴과 줄높이를 패치에 싣는다.
+//
+// 글꼴은 **이 테마의 토큰 이름**만 받는다 (패밀리 문자열은 에러): 이름으로 남아야 웹은 그 토큰의 CSS
+// 변수를, PPTX는 그 토큰의 fontScheme 참조를 낸다 — 패밀리를 직접 적으면 테마 글꼴 편집을 따라가지
+// 못하는 글이 생긴다. 토큰 표는 extends 병합이 끝난 것이라 자식이 더한 글꼴도 찾는다. 로드 시점에
+// 판정하는 이유는 색과 같다: 그 variant를 쓴 슬라이드가 없어도 틀린 이름이 테마 파일의 자리에서 멈춘다.
+//
+// 줄높이는 역할과 같은 규칙이다 (0 이하이면 글줄이 보이지 않는다).
+func fontPatch(patch *textPatch, theme soml.Theme, owner string, font *string, lineHeight *float64) error {
+	if font != nil {
+		role := soml.FontRole(*font)
+		if _, ok := theme.Font(role); !ok {
+			return declAt(fmt.Errorf("%s font %q is not a font token of this theme (this theme: %s)",
+				owner, *font, fontRoleList(themeFontNames(theme))), atKey("font"))
+		}
+		patch.font = &role
+	}
+	if lineHeight != nil {
+		if *lineHeight <= 0 {
+			return declAt(fmt.Errorf("%s lineHeight %g must be greater than 0 — lineHeight is a multiple of the font size",
+				owner, *lineHeight), atKey("lineHeight"))
+		}
+		patch.lineHeight = ptr(*lineHeight)
 	}
 	return nil
 }

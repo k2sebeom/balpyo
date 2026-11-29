@@ -25,10 +25,13 @@
   `style` 탈출구), [`<stack>`](soml/stack.md) (겹침 컨테이너 + 자식 배치 `at`·`x`/`y`),
   [`<shape>`](soml/shape.md) (`type` 16종 + 경로 `path` + 외관 8종 + 박스 속성),
   [`<image>`](soml/image.md) (`src`·`id`·`fit`·`alt` + 외관 7종 + 박스 속성),
+  [`bleed`](soml/bleed.md) (도형 · 그림의 그리는 상자를 스테이지 끝까지 — 배치는 그대로다),
   [`<table>`](soml/table.md) (`table`/`tr`/`th`/`td` + 프레임 `variant` + 셀 병합 2종·외관 5종),
   [`<chart>`](soml/chart.md) (`chart`/`point` + `type`·`unit`·`max`·`series`·`alt` — 값 층이
   도형·텍스트로 펼친다), [`<connector>`](soml/connector.md) (`from`·`to` + 경로 · 면 · 선 · 끝 표식 —
-  잰 두 상자를 잇는다), [`enter`](soml/enter.md) (등장 효과 넷 — 테마의 박자로 엇갈린다)
+  잰 두 상자를 잇는다), [`enter`](soml/enter.md) (등장 효과 넷 — 테마의 박자로 엇갈린다),
+  [구조 컴포넌트](soml/component.md) (테마 · 프로젝트의 `components/*.slide`가 `<define>`으로 정의하는
+  태그 — 측정 전에 기존 어휘로 펼친다)
 - 문법: [문자 참조와 CDATA](soml/text-subset.md) (닫힌 5종 + 수치 참조,
   원문 그대로 담는 섹션), 마크업이 아닌 `<`·`&`의 리터럴 규칙
 - [외관 속성](appearance.md) — 4단 캐스케이드, 텍스트 역할 5종, 컴포넌트 기본값과
@@ -42,8 +45,8 @@
   슬롯 목록, 배치 CSS의 경계. 배치의 실체는 테마의 `layouts/<이름>.css`가 소유하고, 슬롯은
   웹의 `grid-area`와 PPTX의 `p:ph`가 **같은 카탈로그**에서 나온다.
 
-- [테마 패키지](theme.md) — `theme.json`·`tokens.json`·`components.json`·`layouts/*.css`가
-  나눠 갖는 것, 그리고 **덱 크롬**(페이지 번호·푸터): 내용과 켜짐은 `balpyo.json`의
+- [테마 패키지](theme.md) — `theme.json`·`tokens.json`·`components.json`·`layouts/*.css`·
+  `components/*.slide`가 나눠 갖는 것, 그리고 **덱 크롬**(페이지 번호·푸터): 내용과 켜짐은 `balpyo.json`의
   `footer`·`pageNumber`가, 자리·정렬·역할·제외 규칙은 테마의 `chrome` 선언이 소유한다.
 
 테마 이름의 어휘는 **내장 셋(`minimal`·`editorial`·`ink`) ∪ 이 프로젝트의 `themes/<이름>/` ∪

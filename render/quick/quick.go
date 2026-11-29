@@ -33,13 +33,14 @@ type Slide struct {
 
 // Layout은 웹 렌더러가 낸 index.html을 배치한다. asset은 src의 바이트를 준다 (없으면 false).
 func Layout(index []byte, asset func(name string) ([]byte, bool)) (*Document, error) {
-	fonts, err := sharedFonts()
-	if err != nil {
-		return nil, fmt.Errorf("cannot load system fonts: %w", err)
-	}
 	root, sheets, err := parseHTML(index)
 	if err != nil {
 		return nil, err
+	}
+	// 문서가 실은 글꼴(`@font-face`)이 있으면 그 면을 더한 목록으로 잰다 — 브라우저가 그 면으로 잰다.
+	fonts, err := fontsFor(parseFontFaces(sheets))
+	if err != nil {
+		return nil, fmt.Errorf("cannot load fonts: %w", err)
 	}
 	newCascader(sheets).apply(root)
 

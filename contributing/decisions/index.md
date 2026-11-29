@@ -101,6 +101,15 @@
 | [0092](0092-chevron-takes-a-notch-as-a-percentage-of-its-width.md) | chevron은 노치 깊이를 폭의 %로 받고, 기본값은 20%다 | 백로그 | 확정 (0042를 대체하고 0071을 `notch="50%"`로 좁힌다) |
 | [0093](0093-a-builtin-renderer-draws-the-web-output-without-a-browser.md) | 내장 렌더러는 웹 산출물을 브라우저 없이 배치하고 그린다 (`balpyo snap`) | — | 확정 (실험) |
 | [0094](0094-an-install-script-reads-the-release-assets-and-refuses-an-unverified-binary.md) | 설치 스크립트는 릴리스 자산을 읽고, 체크섬이 맞지 않는 바이너리는 설치하지 않는다 | — | 확정 |
+| [0095](0095-a-theme-defines-structural-components-that-expand-before-measuring.md) | 테마는 구조 컴포넌트를 정의하고, 컴포넌트는 측정 전에 기존 어휘로 펼쳐진다 | #130 | 확정 (단계 구현 중) |
+| [0096](0096-text-variants-and-component-defaults-take-a-font-token-and-line-height.md) | text variant와 컴포넌트 기본값은 글꼴 토큰과 줄높이를 받는다 | #144 | 확정 |
+| [0097](0097-windows-is-measured-in-ci-and-released-as-a-zip.md) | 윈도우는 CI가 같은 게이트로 재고, `windows/amd64`를 zip으로 발표한다 | — | 확정 (0061의 플랫폼 표와 아카이브 형식을 대체한다) |
+| [0098](0098-a-mark-variant-is-a-theme-named-highlight-and-text-color-without-padding.md) | mark variant는 테마가 이름 붙인 면 색 · 글자색이고, 여백은 받지 않는다 | #146 | 확정 |
+| [0099](0099-image-tint-recolors-a-picture-with-a-color-token.md) | `<image tint>`는 그림을 색 토큰 하나로 칠한다: 웹은 마스크, PPTX는 같은 색 두 개의 `a:duotone` | #147 | 확정 |
+| [0100](0100-a-container-divider-is-an-in-flow-box-that-pptx-draws-as-a-line.md) | 컨테이너 구분선은 흐름 안의 빈 박스이고, PPTX는 그 잰 박스의 가운데에 직선을 긋는다 | #148 | 확정 |
+| [0101](0101-bleed-grows-the-drawn-box-to-the-stage-edge-after-measuring.md) | 블리드는 측정 뒤 그리는 상자만 스테이지 끝까지 늘린다 | #149 | 확정 |
+| [0102](0102-a-theme-or-project-links-font-files-and-every-engine-measures-with-them.md) | 테마와 프로젝트가 글꼴 파일을 잇고, 모든 엔진이 그 파일로 잰다 | #157 | 확정 |
+| [0103](0103-tests-measure-with-vendored-subset-fonts.md) | 테스트는 저장소에 실은 서브셋 Noto로 잰다 | #158 | 확정 |
 
 0066까지의 ADR에 나오는 `PRD §…` 인용은 커밋 `2121a0b`의 `PRD.md`를 뜻한다. 그 절이 지금 어디에
 있는지는 [0067](0067-prd-is-retired-and-its-standing-decisions-move-here.md)의 대응표가 적는다.

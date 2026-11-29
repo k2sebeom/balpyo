@@ -267,10 +267,10 @@ func ThemeFontProbes(theme soml.Theme) []FontProbe {
 	var probes []FontProbe
 	for _, token := range theme.Fonts {
 		if token.Latin != "" {
-			probes = append(probes, FontProbe{Family: token.Latin, Sample: LatinSample})
+			probes = append(probes, FontProbe{Family: token.Latin, Sample: LatinSample, Linked: theme.FontFaces.Linked(token.Latin)})
 		}
 		if token.EastAsian != "" {
-			probes = append(probes, FontProbe{Family: token.EastAsian, Sample: EastAsianSample})
+			probes = append(probes, FontProbe{Family: token.EastAsian, Sample: EastAsianSample, Linked: theme.FontFaces.Linked(token.EastAsian)})
 		}
 	}
 	return probes

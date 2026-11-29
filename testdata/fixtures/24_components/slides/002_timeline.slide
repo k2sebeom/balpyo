@@ -1,0 +1,10 @@
+<!-- 타임라인 — <milestone>은 자식 테마(brand)가 다시 정의한 모양으로 펼쳐진다. -->
+<slide id="timeline">
+  <h2>Milestones</h2>
+  <timeline>
+    <milestone year="2024">Parser and web target</milestone>
+    <milestone year="2025">Editable PPTX</milestone>
+    <milestone year="2026">Structural components</milestone>
+  </timeline>
+  <callout>A project component without a tone keeps the default fill.</callout>
+</slide>

@@ -1,0 +1,18 @@
+<!-- tint paints a single-color picture in a theme color token: the picture's alpha stays as the
+     shape, every visible pixel becomes the token color. The web masks the token-colored background
+     with the picture (mask-image); PPTX recolors the blip with a duotone whose two colors are the
+     same schemeClr, so the color follows a theme edit. The untinted logo comes first for comparison.
+     A tinted SVG points only at its PNG fallback in PPTX (no svgBlip), so its source part is left out. -->
+<slide id="light">
+  <h2>Customer logos</h2>
+  <row gap="lg" align="center">
+    <image src="assets/logo.png" w="240" alt="Logo as committed"/>
+    <image src="assets/logo.png" w="240" tint="fg" alt="Logo in fg"/>
+    <image src="assets/logo.png" w="240" tint="accent1" alt="Logo in accent1"/>
+  </row>
+  <row gap="lg" align="center">
+    <image src="assets/bolt.svg" w="96" tint="fg" alt="Bolt in fg"/>
+    <image src="assets/bolt.svg" w="96" tint="accent2" opacity="0.5" alt="Bolt in faded accent2"/>
+    <image src="assets/logo.png" w="200" h="100" fit="cover" tint="accent3" border="2 solid muted" radius="md" shadow="soft" alt="Cropped logo with a frame"/>
+  </row>
+</slide>

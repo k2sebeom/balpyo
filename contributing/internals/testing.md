@@ -20,10 +20,27 @@ make docs      # mkdocs build --strict
 LibreOffice가 아니라 저장소에 둔 ECMA-376 스키마가 판정하므로([아래](#pptx-유효성)) 다른 것은
 설치하지 않는다.
 
-도구는 아니지만 **글꼴**도 필요하다. 잰 빌드는 테마 글꼴이 측정 브라우저에 없으면 경고를 내고
-([글꼴 경고](../../docs/reference/cli.md#글꼴-경고)), 픽스처 골든과 예제 게이트(경고 0)는 내장 ·
-예제 테마의 Noto 글꼴이 깔려 있다고 본다. Debian/Ubuntu에서는 `fonts-noto-core` ·
-`fonts-noto-mono` · `fonts-noto-cjk`다 (CI가 설치한다).
+**글꼴은 설치하지 않는다.** 테스트는 저장소의 `testdata/fonts/`(내장 · 예제 · 픽스처 테마가 쓰는 Noto의
+서브셋 사본)로 잰다 — 측정하는 패키지의 `TestMain`이 `testfonts.Use()`로 빌드에 그 글꼴 디렉토리를 붙인다
+(`BALPYO_FONT_DIR`, [글꼴 디렉토리](../../docs/reference/cli.md#글꼴-디렉토리)). 테마가 이름으로 적은
+글꼴이 그 파일로 실리므로, 기계에 무엇이 깔렸든(아무것도 없어도) 같은 면으로 잰다. 장치 셋이 그것을 지킨다:
+
+- `testkit.AssertFontsLinked` — 픽스처 · 예제 빌드마다 테마의 글꼴 이름이 전부 파일로 실렸는지 본다.
+  `TestMain`에서 `testfonts.Use()`를 빠뜨렸거나 저장소에 없는 글꼴을 쓴 테마는 글꼴이 깔린 기계에서도
+  실패한다 (설치된 글꼴로 조용히 재지 않는다).
+- `TestSubsetCoversRepositoryText` (`internal/testfonts`) — 저장소의 글에 나오는 글자가 전부 서브셋에 남아
+  있는지 본다. 새 글자(새 한글 음절 · 기호)를 쓴 테스트를 더했다면 서브셋을 다시 만든다:
+
+  ```bash
+  pip install fonttools
+  python3 testdata/fonts/regenerate.py   # 원본: Ubuntu 24.04의 fonts-noto-core · -mono · -cjk (sha256 고정)
+  ```
+
+  스크립트는 원본 파일의 sha256이 고정값과 다르면 멈춘다 — 다른 세대의 Noto로 만든 사본은 골든 · 드리프트를
+  움직인다. 서브셋은 메트릭을 그대로 둔다 (폭 · 줄 높이 · 힌팅 · 레이아웃 표). 결정과 이유는
+  [ADR 0103](../decisions/0103-tests-measure-with-vendored-subset-fonts.md)이다.
+- 테마에 새 글꼴 가족을 쓰면 그 원본을 스크립트의 `SOURCES`에 더한다 (라이선스가 재배포를 허락하는 것만 —
+  라이선스 글은 `testdata/fonts/`에 함께 둔다).
 
 Chromium이 없으면 빌드가 필요한 테스트는 메시지와 함께 **건너뛴다** — 픽스처 · 예제 스위트
 전체가 여기에 든다 (`Fixture.Build`가 정책을 적용하는 자리다). 도구가 없는 호스트에서 초록이
@@ -48,6 +65,21 @@ Chromium이 없으면 빌드가 필요한 테스트는 메시지와 함께 **건
 | `BALPYO_ONLYOFFICE` | `balpyo preview`의 PPTX 래스터 엔진(OnlyOffice Document Builder) 설치 디렉토리 — 게이트와 무관하다 |
 | `BALPYO_SOFFICE` / `BALPYO_PDFTOPPM` | OnlyOffice가 없을 때의 PPTX 래스터 도구 경로 — 게이트와 무관하다 |
 | `BALPYO_DRIFT` | 1이면 `TestDrift`가 덱마다 브라우저와 가장 많이 어긋난 박스를 보고한다 |
+| `BALPYO_FONT_DIR` | 빌드에 붙이는 글꼴 디렉토리 — 비어 있으면 `testfonts.Use()`가 `testdata/fonts/`로 정한다 (정해 두면 그대로 둔다) |
+
+### 윈도우에서
+
+Go와 Chrome(또는 기본으로 깔린 Edge)이 있으면 게이트는 `go test ./...` 그대로다 — `make`는 없어도
+된다. 글꼴은 저장소의 것으로 재므로(위) 준비는 하나다.
+
+- **줄 끝**: `.gitattributes`가 작업 트리를 LF로 고정하지만, 그 파일이 생기기 전에 `core.autocrlf=true`로
+  받은 클론은 브랜치를 바꿔도 바뀌지 않은 파일이 CRLF로 남는다 — 스킬 골든, `theme info` 출력처럼
+  묻힌 파일을 읽는 테스트가 갈린다. 커밋하지 않은 변경이 없는 상태에서 한 번 다시 체크아웃한다:
+
+  ```bash
+  git rm -r --cached -q . && git reset --hard
+  git ls-files --eol | grep w/crlf   # ooxml/*.xsd만 남아야 한다 (배포본 그대로 CRLF)
+  ```
 
 ## 픽스처
 
@@ -111,6 +143,15 @@ make examples   # 예제만 (몇 초) — make test가 같은 테스트를 이�
 색을 한 번 고치는 일이 28장의 XML diff가 되고, 그 안에 섞인 진짜 회귀 한 줄은 보이지 않는
 채로 승인된다. 그래서 예제는 "빌드되고 조용하다"만 지키고, **무엇이 어떻게 나오는가는
 픽스처의 골든이** 지킨다. 다만 PPTX 유효성(`AssertValidPPTX`)은 골든이 아니라 규칙이라 예제도 받는다.
+
+**예제 테마의 구조 컴포넌트는 덱이 아니라 README 견본으로 판정한다** (`TestExampleThemeComponents`).
+`TestExampleThemesBuildEveryDeck`이 모든 예제 테마로 모든 예제 덱을 빌드하므로, 예제 덱이 한 테마의
+컴포넌트를 쓰면 다른 테마에서 실패한다 (폴백이 없다). 그래서 예제 덱은 테마 컴포넌트를 쓰지 않고,
+`components/`를 가진 예제 테마(지금은 `harbor`)는 README의 `## Components` 절에 html 견본을 둔다.
+게이트는 그 견본을 슬라이드 한 장으로 감싸 그 테마로 Strict 빌드하고(진단 0건 · 두 타깃 · PPTX
+유효성), 견본이 테마의 컴포넌트를 전부 쓰는지, 컴포넌트가 없는 다른 예제 테마로는 "어느 테마가
+정의하는가"를 말하는 에러로 멈추는지 본다. 정의 파일 자체는 그 테마로 덱을 빌드할 때마다 읽히므로
+정의의 경고(쓰이지 않은 인자)도 위의 게이트에서 실패다.
 
 산출물은 임시 디렉토리에 쓴다 — 예제 디렉토리는 입력 전용이고 `examples/decks/*/dist`는 커밋하지
 않는다. 사람이 손으로 보는 길은 그대로다:
@@ -268,6 +309,13 @@ sudo mkdir -p /opt/onlyoffice && sudo tar -xJf onlyoffice-documentbuilder-linux-
 # 다른 자리에 풀었으면 BALPYO_ONLYOFFICE=<설치 디렉토리>
 ```
 
+```powershell
+# Windows x64 — 배포본이 설치기 없는 zip이다. 사용자 폴더에 풀어 글꼴 색인을 쓸 수 있게 둔다
+Invoke-WebRequest https://github.com/ONLYOFFICE/DocumentBuilder/releases/latest/download/onlyoffice-documentbuilder-windows-x64.zip -OutFile oo.zip
+Expand-Archive oo.zip "$env:LOCALAPPDATA\balpyo-tools\onlyoffice"
+[Environment]::SetEnvironmentVariable("BALPYO_ONLYOFFICE", "$env:LOCALAPPDATA\balpyo-tools\onlyoffice", "User")
+```
+
 글꼴 색인(`sdkjs/common/AllFonts.js`)은 변환 전마다 `docbuilder`가 설치된 글꼴과 대조해 갱신한다 —
 색인이 낡으면 `x2t`는 한글만 빠진 그림을 성공으로 낸다. 그래서 설치 디렉토리는 쓸 수 있는 자리가
 좋다 (쓸 수 없으면 있는 색인으로 간다).
@@ -313,11 +361,12 @@ COMPARE_PROJECTS='../../examples/decks/*' COMPARE_OUT=/tmp/cmp go test ./render/
 
 ## CI
 
-`.github/workflows/ci.yml`의 잡은 둘이다.
+`.github/workflows/ci.yml`의 잡은 셋이다.
 
 | 잡 | 하는 일 |
 |---|---|
 | `test` | `setup-go` + 러너의 Chrome + Noto 글꼴 → `make test` (`BALPYO_TEST_STRICT=1` · `BALPYO_CHROMIUM_NO_SANDBOX=1`) |
+| `test-windows` | 같은 게이트를 `windows-latest`에서: `setup-go` + 러너의 Chrome(설치 폴더에서 찾는다) + 같은 Noto 글꼴 → `go test ./...` (`BALPYO_TEST_STRICT=1`) |
 | `docs` | `make docs` (`mkdocs build --strict`) |
 
 로컬과 CI는 **같은 명령**을 돈다. 둘의 차이는 설치된 폰트와 브라우저 버전뿐이고, 판정이 그 둘에

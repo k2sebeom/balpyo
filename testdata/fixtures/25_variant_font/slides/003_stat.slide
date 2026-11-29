@@ -1,0 +1,8 @@
+<!-- 슬롯 기본값의 글꼴: 통계 수치는 제목 서체 · 줄높이 1.0, 라벨은 고정폭이다. 저자는 `role`을 적지
+     않는다 — 둘 다 본문 역할의 `<p>`이고, 자리가 서체를 정한다. -->
+<slide id="stat" layout="stat">
+  <h2 slot="title">빌드 시간</h2>
+  <p slot="value">-38%</p>
+  <p slot="label">p95 build time</p>
+  <p slot="body">측정 패스와 굽기 패스를 나눈 뒤의 값이다.</p>
+</slide>

@@ -1,7 +1,6 @@
 package core
 
 import (
-	"errors"
 	"io/fs"
 	"sort"
 	"strconv"
@@ -57,12 +56,7 @@ func Resolve(deck *soml.Deck, fsys fs.FS) soml.Diagnostics {
 	// 저자가 방금 쓴 파일이므로 내장 테마처럼 panic할 수 없다.
 	pkg, err := loadThemeNamed(fsys, name)
 	if err != nil {
-		// 테마 파일 안의 틀린 자리는 그 파일을 가리킨다 — 이름을 요청한 `balpyo.json`이 아니다.
-		var fe *themeFileError
-		if errors.As(err, &fe) {
-			return soml.Diagnostics{fe.diagnostic()}
-		}
-		return soml.Diagnostics{soml.Errorf(ConfigFile, soml.Span{}, "%s", err)}
+		return soml.Diagnostics{themeLoadDiagnostic(err)}
 	}
 	deck.Theme = pkg.tokens
 	// 레이아웃 배치 CSS도 토큰 표에 싣는다 — 웹 스테이지 CSS와 지오메트리 패스가 재는 박스가
@@ -275,12 +269,14 @@ func (r *resolver) node(node soml.Node, parent *soml.Element) {
 		// 기존 텍스트 경로로 데려간다. 부모가 도형이라는 사실이 텍스트 해석을 바꾸지 않는다:
 		// 바꾸는 것은 상속이고, 상속은 지금 구조에 없다.
 		r.resolveShape(elem)
+		r.resolveBleed(elem)
 	}
 	if elem.Name == soml.ImageElement {
 		// 네 번째 갈래다. 도형과 나란히 두고 같은 기계를 쓰지만(캐스케이드·값 문법) 확정 값이
 		// 형제인 이유는 담을 것이 다르다는 것이다 (soml.Appearance.Image). 그림은 void이므로
 		// 아래 순회가 데려갈 자식이 없다.
 		r.resolveImage(elem)
+		r.resolveBleed(elem)
 	}
 	if elem.Name == soml.TableElement {
 		// 다섯 번째 갈래다. 프레임의 배치·슬롯은 위에서(resolveLayout·resolveSlot) 이미 지났고,
@@ -961,7 +957,11 @@ func attrExample(name string) string {
 		return "db"
 	case "fill":
 		return "surface"
+	case "tint":
+		return "fg"
 	case "border":
+		return "1 solid muted"
+	case soml.DividerAttr:
 		return "1 solid muted"
 	case "radius":
 		return "md"
@@ -1037,6 +1037,9 @@ func attrExample(name string) string {
 	// 어느 태그에서 난 진단이든 예시를 그대로 적으면 끝난다.
 	case soml.EnterAttr:
 		return "fade"
+	// 블리드 속성.
+	case soml.BleedAttr:
+		return "x"
 	// 연결선 속성.
 	case "from", "to":
 		return "db"

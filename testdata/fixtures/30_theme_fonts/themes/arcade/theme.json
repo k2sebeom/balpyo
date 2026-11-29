@@ -1,0 +1,5 @@
+{
+  "$comment": "arcade는 글꼴 파일을 싣는 테마다. fonts/PressStart2P-Regular.ttf(SIL OFL 1.1 — 같은 디렉토리의 OFL.txt, 고치지 않은 원본)를 heading 토큰의 latin 이름에 잇는다. 이 글꼴은 CI 러너에 설치되어 있지 않다 — 그래서 이 픽스처가 경고 없이 빌드된다는 것이 곧 측정이 설치된 글꼴이 아니라 실린 파일로 이루어졌다는 증거다. 나머지(레이아웃 · 크롬 · 다른 토큰)는 minimal에서 온다.",
+  "name": "arcade",
+  "extends": "minimal"
+}

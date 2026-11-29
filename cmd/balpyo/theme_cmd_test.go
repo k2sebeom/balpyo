@@ -11,12 +11,15 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/k2sebeom/balpyo/internal/testfonts"
 	"github.com/k2sebeom/balpyo/internal/themestore"
 )
 
 // TestMain은 이 패키지의 모든 테스트를 빈 홈에 묶는다 — 개발자가 ~/.balpyo에 설치한 테마가 CLI
 // 테스트의 어휘에 새지 않는다.
 func TestMain(m *testing.M) {
+	// 저장소의 글꼴로 잰다 — 기계에 설치된 글꼴에 매이지 않는다.
+	testfonts.Use()
 	home, err := os.MkdirTemp("", "balpyo-home-")
 	if err != nil {
 		panic(err)
@@ -283,10 +286,11 @@ func TestThemeInfoPrintsTheReadme(t *testing.T) {
 	if !strings.HasPrefix(lines[0], "acme — installed theme (") || !strings.HasSuffix(lines[0], filepath.Join("themes", "acme")+")") {
 		t.Errorf("첫 줄 = %q", lines[0])
 	}
-	if lines[1] != "extends ink — see: balpyo theme info ink" || lines[2] != "" {
-		t.Errorf("부모 줄 = %q, 빈 줄 = %q", lines[1], lines[2])
+	lines = strings.SplitN(stdout.String(), "\n", 5)
+	if lines[1] != "extends ink — see: balpyo theme info ink" || lines[2] != "this theme has no components" || lines[3] != "" {
+		t.Errorf("부모 줄 = %q, 컴포넌트 줄 = %q, 빈 줄 = %q", lines[1], lines[2], lines[3])
 	}
-	if lines[3] != readme {
+	if lines[4] != readme {
 		t.Errorf("README가 그대로 나오지 않았다: %q", lines[3])
 	}
 }
@@ -306,7 +310,7 @@ func TestThemeInfoBuiltinAndProject(t *testing.T) {
 	if err := run([]string{"theme", "info", "minimal"}, &stdout, &stderr); err != nil {
 		t.Fatal(err)
 	}
-	if !strings.HasPrefix(stdout.String(), "minimal — built-in theme\n\n# minimal\n") {
+	if !strings.HasPrefix(stdout.String(), "minimal — built-in theme\nthis theme has no components\n\n# minimal\n") {
 		t.Errorf("내장 테마 출력:\n%s", stdout.String())
 	}
 
@@ -314,9 +318,74 @@ func TestThemeInfoBuiltinAndProject(t *testing.T) {
 	if err := run([]string{"theme", "info", "corp", "--project", dir}, &stdout, &stderr); err != nil {
 		t.Fatal(err)
 	}
-	want := "corp — project theme (" + theme + ")\nextends minimal — see: balpyo theme info minimal\n\nthis theme has no README.md\n"
+	want := "corp — project theme (" + theme + ")\nextends minimal — see: balpyo theme info minimal\n" +
+		"this theme has no components\n\nthis theme has no README.md\n"
 	if stdout.String() != want {
 		t.Errorf("README 없는 프로젝트 테마 출력:\n%q\nwant\n%q", stdout.String(), want)
+	}
+}
+
+// theme info의 컴포넌트 목록: 머리 줄들 안에 컴포넌트마다 한 줄, 이름순, 물려받은 것 포함. 프로젝트의
+// components/(callout)는 테마의 것이 아니라 오르지 않는다.
+func TestThemeInfoListsComponents(t *testing.T) {
+	isolatedHome(t)
+	project := filepath.Join("..", "..", "testdata", "fixtures", "24_components")
+	var stdout, stderr bytes.Buffer
+	if err := run([]string{"theme", "info", "brand", "--project", project}, &stdout, &stderr); err != nil {
+		t.Fatalf("%v\nstderr: %s", err, stderr.String())
+	}
+	want := "brand — project theme (" + filepath.Join(project, "themes", "brand") + ")\n" +
+		"extends brand-base — see: balpyo theme info brand-base\n" +
+		// 설명은 컴포넌트 줄 아래 두 칸 들여쓴 줄이다 — 대체한 컴포넌트(milestone)는 자식의 설명이다.
+		"component milestone params=year slot=yes from=brand file=components/milestone.slide\n" +
+		"  One point in time: a diamond marker on a bar, the year and what happened\n" +
+		"component step params=icon,label slot=yes from=brand-base file=components/step.slide\n" +
+		"  One step of a process: icon tile, label and the description written inside\n" +
+		"component steps params= slot=yes from=brand-base file=components/steps.slide\n" +
+		"  A row of steps\n" +
+		"component timeline params= slot=yes from=brand-base file=components/timeline.slide\n" +
+		"  A row of milestones joined into one rail\n" +
+		"\nthis theme has no README.md\n"
+	if stdout.String() != want {
+		t.Errorf("출력:\n%s\nwant\n%s", stdout.String(), want)
+	}
+}
+
+// 선택 인자는 `?`를 붙여 적고, 자식을 받지 않는 컴포넌트는 slot=no다. 부모를 찾지 못하는 테마도 README는
+// 내고, 컴포넌트를 나열할 수 없다는 한 줄을 머리에 적는다.
+func TestThemeInfoComponentParamsAndBrokenChain(t *testing.T) {
+	isolatedHome(t)
+	dir := newProject(t)
+	files := map[string]string{
+		"themes/corp/theme.json":              `{"name":"corp","extends":"minimal"}`,
+		"themes/corp/components/marker.slide": `<define name="marker" params="label tone?"><shape type="ellipse" fill="{tone}"><text>{label}</text></shape></define>`,
+		"themes/lost/theme.json":              `{"name":"lost","extends":"nowhere"}`,
+		"themes/lost/README.md":               "# lost\n",
+	}
+	for name, data := range files {
+		path := filepath.Join(dir, filepath.FromSlash(name))
+		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte(data), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	var stdout, stderr bytes.Buffer
+	if err := run([]string{"theme", "info", "corp", "--project", dir}, &stdout, &stderr); err != nil {
+		t.Fatal(err)
+	}
+	if line := "component marker params=label,tone? slot=no from=corp file=components/marker.slide\n"; !strings.Contains(stdout.String(), line) {
+		t.Errorf("출력에 %q가 없다:\n%s", line, stdout.String())
+	}
+
+	stdout.Reset()
+	if err := run([]string{"theme", "info", "lost", "--project", dir}, &stdout, &stderr); err != nil {
+		t.Fatal(err)
+	}
+	head, readme, _ := strings.Cut(stdout.String(), "\n\n")
+	if !strings.Contains(head, "\ncomponents cannot be listed: ") || readme != "# lost\n" {
+		t.Errorf("부모 없는 테마 출력:\n%s", stdout.String())
 	}
 }
 

@@ -59,7 +59,10 @@ minimal/
 │   ├── content.css       # 레이아웃 배치 CSS (흐름 모드)
 │   ├── content.slots.css #   같은 레이아웃의 슬롯 영역 CSS (슬롯 모드 — 선택)
 │   └── ...               #   theme.json의 layouts에 적힌 이름마다 .css 하나
+├── components/           # 구조 컴포넌트 — 파일 하나에 <define> 하나, 덱이 태그로 쓴다 (선택)
+│   └── step.slide
 ├── assets/               # 테마가 소유한 그림 — 배경 · 로고 · 슬라이드가 theme:으로 쓰는 그림 (선택, 배경 · 로고는 PNG · JPEG)
+├── fonts/                # 테마가 싣는 글꼴 파일 — 폰트 토큰의 files가 가리킨다 (선택, .ttf · .otf)
 └── README.md             # 덱 저자에게 쓰는 글 — 쓰임새 · 어울리는 덱 · variant와 그림의 의도 (선택)
 ```
 
@@ -72,6 +75,7 @@ minimal/
 | `tokens.json` | **값의 이름표** — `accent1`·`md`·`heading`이 무슨 값인가 | 아래 (값은 [외관 속성](appearance.md)) |
 | `components.json` | **역할과 variant의 외관** — `role="body"`가 몇 px인가, 코드 토큰이 무슨 색인가 | [외관 속성](appearance.md) |
 | `layouts/*.css` | **자리** — 레이아웃 하나가 자식을 어떻게 놓는가 | [레이아웃과 슬롯](layouts.md) |
+| `components/*.slide` | **짜임** — 덱이 쓸 수 있는 새 태그와, 그것이 펼쳐질 기존 어휘의 마크업 (선택) | [구조 컴포넌트](soml/component.md) |
 
 로더는 파일 사이의 **교차 대조**를 빌드 시점에 한다: `layouts/`의 `*.css` 이름 집합이
 `theme.json`의 `layouts` 선언과 **양방향으로** 같아야 하고(선언했는데 파일이 없어도, 파일이
@@ -203,10 +207,87 @@ LibreOffice·PowerPoint는 `a:ea`에 적힌 이름을 그대로 쓴다. `mono`�
 비례폭 면을 적어 두면 코드 블록의 한글 주석 한 줄이 두 엔진에서 다른 폭으로 그려진다 (측정
 −7.9% → 짝을 맞춘 뒤 +0.6% — [계약 밖의 차이](../guides/known-differences.md)).
 
-**폰트 토큰의 글꼴은 빌드하는 기계에 있어야 한다.** PPTX의 좌표는 브라우저가 그 기계의 글꼴로 잰
-박스이고, PowerPoint는 토큰에 적힌 글꼴로 그린다. PowerPoint에만 있는 글꼴(`Malgun Gothic` 등)을
-적으면 브라우저는 대체 글꼴로 재고 박스가 어긋난다 — 좌표를 재는 빌드가 없는 글꼴마다
-[글꼴 경고](cli.md#글꼴-경고)를 낸다.
+**폰트 토큰의 글꼴은 실려 있거나 빌드하는 기계에 있어야 한다.** PPTX의 좌표는 브라우저가 잰
+박스이고, PowerPoint는 토큰에 적힌 글꼴로 그린다. 이름만 적은 글꼴은 빌드하는 기계에 설치된 것으로
+재진다 — PowerPoint에만 있는 글꼴(`Malgun Gothic` 등)을 적으면 브라우저는 대체 글꼴로 재고 박스가
+어긋난다. 좌표를 재는 빌드는 실리지도 설치되지도 않은 글꼴마다 [글꼴 경고](cli.md#글꼴-경고)를 낸다.
+글꼴 파일을 실으면 이 조건이 기계와 무관해진다 — 아래 [글꼴 파일](#글꼴-파일-files)이다.
+
+### 글꼴 파일 — `files`
+
+테마는 글꼴 파일을 실을 수 있다. 파일을 패키지의 `fonts/` 아래에 두고, 폰트 토큰의 `files`가 슬롯
+(`latin` · `ea`)마다 그 이름에 이을 파일을 적는다:
+
+```text
+themes/acme/
+  fonts/AcmeSans-Regular.otf
+  fonts/AcmeSans-Bold.otf
+  fonts/OFL.txt
+```
+
+```json
+"font": [
+  { "name": "heading", "latin": "Acme Sans", "ea": "Noto Sans CJK KR", "generic": "sans-serif", "scheme": "major",
+    "files": { "latin": ["fonts/AcmeSans-Regular.otf", "fonts/AcmeSans-Bold.otf"] } },
+  { "name": "body", "latin": "Acme Sans", "ea": "Noto Sans CJK KR", "generic": "sans-serif", "scheme": "minor" }
+]
+```
+
+- **가족 이름은 토큰의 이름이다** (`"Acme Sans"` — 파일 안의 이름이 아니다). 웹의 `font-family`, 측정,
+  PPTX의 typeface가 같은 이름을 쓴다.
+- **굵기와 기울기는 적지 않는다** — 파일의 OS/2 표(`usWeightClass` · `fsSelection`)에서 읽는다. 굵기 ·
+  기울기마다 파일 하나다. 같은 굵기 · 기울기의 파일 둘은 에러다.
+- **한 가족은 한 번 잇는다.** 위의 `body`처럼 같은 이름을 적은 다른 토큰은 그 파일을 쓴다. 두 토큰이 같은
+  이름에 다른 파일 목록을 이으면 에러다.
+- **형식은 `.ttf` · `.otf`다.** 형식은 확장자가 아니라 내용이 정한다. `.woff` · `.woff2`, 모음 파일(`.ttc` ·
+  `.otc`), 가변 글꼴은 에러다 — 정적 `.ttf` · `.otf`를 잇는다 (모음 파일이면 쓸 면 하나를 꺼낸다).
+- **재배포 · 임베딩이 허용된 글꼴만 싣는다.** 파일의 OS/2 `fsType`이 임베딩을 막으면(비트 1 제한된 라이선스
+  임베딩 — 미리보기 · 편집 비트 없이, 또는 비트 9 비트맵만) 에러이고 어느 파일 · 어느 비트인지 말한다. 비트가
+  허락해도 라이선스가 재배포를 허락하는지는 사람이 본다 — 테마를 나눠 주면 글꼴도 함께 나간다. SIL OFL 같은
+  공개 라이선스라면 라이선스 글(`OFL.txt`)을 `fonts/`에 함께 둔다.
+- **`extends`:** `fonts/`는 `assets/`와 같은 규칙이다 — 파일 단위로 병합되고, 자식의 토큰은 부모의
+  `fonts/` 파일을 가리킬 수 있으며, 토큰을 다시 적지 않은 자식은 부모의 링크를 그대로 물려받는다.
+  `balpyo theme install`은 테마 디렉토리를 통째로 받으므로 글꼴도 함께 온다.
+
+실린 글꼴이 하는 일:
+
+- **웹 산출물**은 파일마다 `@font-face` 하나를 `index.html`에 데이터 URI로 인라인한다 — 자기완결 HTML 그대로다.
+  같은 이름의 글꼴이 보는 사람의 기계에 설치되어 있어도 실린 파일이 이긴다.
+- **측정**은 그 `@font-face`로 잰다 — 설치 여부와 무관하게 모든 기계에서 같은 면이다. 실린 이름은 글꼴 경고의
+  대상이 아니다. 브라우저가 파일을 거절하면 대체 글꼴로 재지 않고 빌드가 멈춘다.
+- **`balpyo snap`**(내장 렌더러)도 같은 파일로 잰다.
+- **PPTX**는 지금처럼 이름만 싣는다 — 파일을 PPTX에 묻지 않는다. 그 글꼴이 없는 기계의 PowerPoint는 대체
+  글꼴로 그린다.
+
+**크기:** 파일은 고치지 않고 통째로 인라인된다 (덱이 쓴 글자만 남기는 서브셋은 하지 않는다). 데이터 URI는 파일
+크기의 약 4/3이다 — 라틴 글꼴은 굵기마다 수백 KB지만 CJK 글꼴은 굵기 하나에 십수 MB라 `index.html`이 그만큼
+커진다. 덱이 쓰는 굵기만 잇고, CJK는 여러 언어를 담은 판(`Noto Sans CJK KR`) 대신 한 언어만 담은 판
+(`Noto Sans KR`)을 고르면 줄어든다.
+
+### 덱이 잇는 글꼴 — 프로젝트의 `fonts/`
+
+덱은 테마를 고치지 않고 글꼴을 실을 수 있다. 프로젝트 루트의 `fonts/` 아래(하위 디렉토리 포함)에 `.ttf` ·
+`.otf`를 두면, **파일이 스스로 부르는 가족 이름**(name 표 — 글꼴 뷰어가 보여 주는 가족 이름)이 테마 토큰의
+`latin` · `ea`와 같은 파일이 그 이름에 이어진다 (대소문자 무시). 내장 테마 · 설치한 테마가 이름으로만 적은
+글꼴도 이렇게 실린다.
+
+```text
+my-talk/
+  balpyo.json            # "theme": "minimal"
+  fonts/NotoSans-Regular.ttf     # 가족 이름 "Noto Sans" → minimal의 heading.latin · body.latin
+  fonts/NotoSans-Bold.ttf
+```
+
+- 글꼴 확장자가 아닌 파일(라이선스 글 등)은 건너뛴다. 받지 않는 글꼴 형식(`.woff2` · `.ttc` …)과 읽지 못하는
+  파일은 그 파일을 가리키는 에러다.
+- 어떤 토큰도 부르지 않는 파일은 실리지 않는다. 임베딩 판정(`fsType`)도 실리는 파일에만 한다.
+
+**우선순위는 가족 단위다** — 한 가족의 파일은 한 자리에서만 온다:
+
+1. 프로젝트의 `fonts/` (테마가 같은 이름을 실었어도 이긴다)
+2. 테마의 `files`
+3. 빌드에 붙인 글꼴 디렉토리 — 환경 변수 `BALPYO_FONT_DIR` ([CLI](cli.md#글꼴-디렉토리))
+4. 빌드하는 기계에 설치된 글꼴 (실리지 않은 이름)
 
 ### 강조색 여섯의 규칙
 
@@ -497,9 +578,10 @@ minimal"), 테마를 프로젝트 파일시스템 안에서만 읽으므로 `..`
 
 | 병합 단위 | 무엇 | 자식이 적으면 |
 |---|---|---|
-| **이름** | 색·폰트·공간·반경·그림자 토큰, 텍스트 역할, 태그·슬롯 기본값, `variant`, 코드 토큰(`class`), 크롬 선언(`kind`) | 그 **한 벌이 통째로** 자식 것이다 (부모의 나머지 필드는 남지 않는다) |
-| **필드** | 이름이 없는 절 — `shape.default`·`image.default`·`connector.default`, 표의 `cell`·`header`·`stripe`, `code.tabSize`, `text.mark` | 적은 필드만 갈리고 나머지는 물려받는다 (빈 문자열·0은 "정하지 않음"이다) |
-| **파일** | `layouts/<이름>.css`, `layouts/<이름>.slots.css`, `assets/` 아래 그림 | 그 **파일 하나가** 자식 것이다. 두지 않은 파일은 부모 것이 그대로 실린다 |
+| **이름** | 색·폰트·공간·반경·그림자 토큰, 텍스트 역할, 태그·슬롯 기본값, `variant`(`text.mark.variants` 포함), 코드 토큰(`class`), 크롬 선언(`kind`) | 그 **한 벌이 통째로** 자식 것이다 (부모의 나머지 필드는 남지 않는다) |
+| **필드** | 이름이 없는 절 — `shape.default`·`image.default`·`connector.default`, 표의 `cell`·`header`·`stripe`, `code.tabSize`, `text.mark`의 `highlight` | 적은 필드만 갈리고 나머지는 물려받는다 (빈 문자열·0은 "정하지 않음"이다) |
+| **이름** | 구조 컴포넌트 (`components/*.slide`의 `<define name>`) | 그 **정의 하나가 통째로** 자식 것이다 — 파일 이름과 무관하다 ([구조 컴포넌트](soml/component.md#어휘는-어디서-오는가)) |
+| **파일** | `layouts/<이름>.css`, `layouts/<이름>.slots.css`, `assets/` 아래 그림, `fonts/` 아래 글꼴 | 그 **파일 하나가** 자식 것이다. 두지 않은 파일은 부모 것이 그대로 실린다 |
 | **목록** | `theme.json`의 `layouts` · `backgrounds` | 적으면 그 목록이 이기고, 적지 않으면 부모의 것을 물려받는다 |
 
 역할과 `variant`가 필드 단위가 아닌 이유는 그 둘이 이미 이름을 가진 **한 벌**이라는 것이다:
@@ -630,6 +712,11 @@ theme "acme" exists both in the project's themes/acme/ and among installed theme
 | `logo`에 `image`·`height`가 없거나, 글자 크롬에 `image`·`height`·`alt`를 썼다 | **에러** | 빠지거나 잘못 쓴 키를 말한다 |
 | `backgrounds`의 선언에 `fill`도 `image`도 없거나 둘 다 있다 · 레이아웃이 두 선언에 나온다 · 기본 배경이 둘이다 · 레이아웃이 이 테마의 것이 아니다 | **에러** | 선언의 자리(`backgrounds[1]`)와 이유를 말한다 |
 | 배경 · 로고의 그림이 `assets/` 밖이거나 패키지에 없거나 그림이 아니다 | **에러** | `<image>`의 파일과 같은 판정 문구다 |
+| 폰트 토큰의 `files`가 `fonts/` 밖을 가리키거나 패키지에 없는 파일을 가리킨다 · 그 슬롯의 이름이 비었다 | **에러** (`tokens.json`의 그 자리) | `font token "heading" files.latin points to "fonts/Missing.ttf", which is not in the theme package` |
+| 실린 글꼴 파일의 형식이 틀렸다 (`.woff` · `.woff2` · 모음 파일 · 가변 글꼴 · 글꼴이 아닌 바이트 · 잘린 파일) | **에러** | `font token "heading" files.latin: themes/acme/fonts/Acme.woff2 is a WOFF2 file — link the .ttf or .otf it was made from` |
+| 실린 글꼴 파일이 임베딩을 막는다 (OS/2 `fsType`) | **에러** | `… themes/acme/fonts/Acme.otf forbids embedding: OS/2 fsType is 0x0002 (bit 1, restricted license embedding) — ship only fonts whose license allows redistribution and embedding` |
+| 한 가족에 같은 굵기 · 기울기의 파일 둘 · 두 토큰이 같은 이름에 다른 파일을 잇는다 | **에러** | `font "Acme Sans" has two files for 400 normal (…) — a family has one file per weight and style` · `… links font "Acme Sans" again with different files …` |
+| 프로젝트 `fonts/`의 파일이 받지 않는 형식이거나 읽히지 않는다 · 실리는 파일이 임베딩을 막는다 | **에러** (그 파일) | `fonts/x.woff2: font file is a WOFF2 file — link the .ttf or .otf it was made from` |
 | `skipLayouts`의 이름이 이 테마의 레이아웃이 아니다 | **에러** | `skipLayouts: "cover" is not a layout of this theme` |
 | `layouts`에 선언했는데 `layouts/<이름>.css`가 없다 | **에러** | `theme.json layouts lists … but layouts/….css is missing` |
 | `layouts/<이름>.css`가 있는데 선언에 없다 | **에러** | `layouts/….css exists but is not declared in theme.json layouts` |
@@ -648,10 +735,13 @@ theme "acme" exists both in the project's themes/acme/ and among installed theme
 | 역할의 `font`·`color`가 이 테마의 토큰이 아니다 | **에러** | 이 테마가 가진 이름을 함께 나열한다 |
 | 컴포넌트 기본값·variant·이미지·표의 `color`·`fill`·`border` 색이 이 테마의 색 토큰 참조가 아니다 (`#RRGGBB` 리터럴, 리터럴 스톱이 섞인 그라디언트) | **에러** | 자리와 문제의 조각을 가리키고 이 테마의 색 토큰을 나열한다 — 그 variant를 쓴 슬라이드가 없어도 로딩에서 멈춘다 |
 | 역할·컴포넌트 기본값·variant·표 셀의 `weight`가 1 ~ 1000 밖이다 (역할에서 생략하면 0이다) | **에러** | `text role "title" weight 6000 is out of range — weight is a CSS font-weight from 1 to 1000` |
+| 이미지 variant의 `tint`가 이 테마의 색 토큰 이름 하나가 아니다 (리터럴 · 색 함수 · 모르는 이름) | **에러** | `<image tint>`와 같은 문구다 — `tint takes a color token, not a literal ("#000000") — …`. `tint`를 담은 variant(`{"name": "logo", "tint": "fg"}`)는 그림을 그 토큰 색으로 칠한다 ([`<image>`](soml/image.md)의 `tint` 절) |
 | 도형·이미지의 `radius`·`shadow`가 이 테마의 토큰 이름이 아니다 | **에러** | `shape variant "card": unknown shadow token "nope" (available tokens: soft)` — 그 variant를 쓴 슬라이드가 없어도 로딩에서 멈춘다 |
+| 컴포넌트 기본값·variant의 `font`가 이 테마의 폰트 토큰이 아니다 · `lineHeight`가 0 이하다 | **에러** | 그 값의 자리를 가리키고 이 테마의 폰트 이름을 나열한다 — `text variant "kicker" font "display" is not a font token of this theme (this theme: heading, body, mono)` · `text variant "tight" lineHeight 0 must be greater than 0 — lineHeight is a multiple of the font size` |
 | 역할·컴포넌트 기본값·variant의 `tracking`이 −0.1 ~ 0.5 밖이거나 `case`가 `upper`·`none`이 아니다 | **에러** | `… tracking 0.8 is out of range …` · `… case "lower" is unknown (available values: upper, none)` |
 | `text.mark.highlight`가 그라디언트다 | **에러** | `text.mark highlight "gradient(…)" cannot be a gradient — a highlight is one color (PPTX a:highlight holds a single color)` |
-| `theme.json`·`tokens.json`·`components.json`에 모르는 키가 있다 (`$comment*` 밖) | **에러** | 그 파일의 줄:칸과 JSON 안의 경로를 가리킨다 — `themes/corp/components.json:4:24: unknown key "lineHeight" at text.variants["stat"].lineHeight`. 이름이 있는 배열 원소는 이름으로, 없으면 순번(`componentDefaults[1]`)으로 부른다 |
+| `text.mark.variants`의 `highlight`가 그라디언트다 · 한 벌에 여백(`pad`)을 적었다 | **에러** | `text.mark variant "callout" highlight "gradient(…)" cannot be a gradient — …` · `unknown key "pad" at text.mark.variants["callout"].pad` — 런 형광펜은 PPTX에 여백이 없다 |
+| `theme.json`·`tokens.json`·`components.json`에 모르는 키가 있다 (`$comment*` 밖) | **에러** | 그 파일의 줄:칸과 JSON 안의 경로를 가리킨다 — `themes/corp/components.json:4:24: unknown key "leading" at text.variants["stat"].leading`. 이름이 있는 배열 원소는 이름으로, 없으면 순번(`componentDefaults[1]`)으로 부른다 |
 | 테마 JSON 파일의 값 타입이 틀렸거나 문법이 깨졌다 | **에러** | 같은 방식으로 파일 · 줄:칸 · 경로를 가리킨다 — `shape.variants["card"].fill must be a string, not number` · `invalid JSON: …` |
 | `code.tabSize`가 1 미만이다 | **에러** | `tabSize must be at least 1` |
 | `code.tokens`에 모르는 종류가 있다 | **에러** | `unknown code token class "kw" (available types: keyword, name, attr, string, number, comment, punct)` |

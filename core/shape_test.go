@@ -152,6 +152,8 @@ func TestResolveShapeStyle(t *testing.T) {
 			soml.ShapeStyle{Type: "rect", Box: soml.Box{MaxHeight: ptr(soml.Px(240))}}},
 		{"ratio", "ratio", `type="rect" ratio="16:9"`,
 			soml.ShapeStyle{Type: "rect", Box: soml.Box{Ratio: &soml.Ratio{W: 16, H: 9}}}},
+		// 블리드는 외관 밖이다 (Appearance.Bleed — TestResolveBleed가 값을 본다). 외관을 바꾸지 않는다.
+		{"bleed", "bleed", `type="rect" bleed="x"`, soml.ShapeStyle{Type: "rect"}},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

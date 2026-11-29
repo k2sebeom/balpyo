@@ -40,16 +40,19 @@ git clone https://github.com/k2sebeom/balpyo && cd balpyo
 go build -o balpyo ./cmd/balpyo && sudo mv balpyo /usr/local/bin/
 ```
 
-Every `v*` release also has archives for `darwin/{arm64,amd64}` and `linux/{amd64,arm64}` (each
-archive holds just the binary; verify with `sha256sum -c SHA256SUMS`; there is no Windows build) and
-an install script that fetches and verifies one
+Every `v*` release also has archives (`.tar.gz` for `darwin/{arm64,amd64}` and
+`linux/{amd64,arm64}`, a `.zip` holding `balpyo.exe` for `windows/amd64`; each holds just the binary;
+verify with `sha256sum -c SHA256SUMS`, or on Windows compare `Get-FileHash` with the archive's line in
+`SHA256SUMS`) and, for Linux and macOS, an install script that fetches and verifies one
 (`curl -fsSL https://raw.githubusercontent.com/k2sebeom/balpyo/main/install.sh | sh`) — prefer the
 script. Ask the user to run the install themselves if it needs `sudo`.
 
 **A `pptx` target and `--check-layout` need Chromium or Chrome installed** — a headless browser
 measures every box, and the PPTX uses those exact rects. The binary looks at `BALPYO_CHROMIUM`,
-then `chromium`, `chromium-browser`, `google-chrome` on `PATH`, then the macOS app bundles.
-Without one you get
+then `chromium`, `chromium-browser`, `google-chrome` on `PATH`, then the macOS app bundles. On
+Windows it looks for `chrome`, `chromium`, `msedge` on `PATH`, then Chrome's and Edge's install
+folders (under `%ProgramFiles%`, `%ProgramFiles(x86)%`, `%LocalAppData%`) — Edge ships with
+Windows, so a Windows machine normally has one. Without one you get
 `geometry pass failed: no browser found (tried: chromium, …) — set its path with BALPYO_CHROMIUM`.
 Running as root or in a container, the browser's sandbox may refuse to start: set
 `BALPYO_CHROMIUM_NO_SANDBOX=1`.
@@ -149,6 +152,48 @@ prints `this theme has no README.md`; then an unknown `variant` warning lists th
 the theme has, and an installed theme's files are readable under `~/.balpyo/themes/<name>/`.
 What the three built-in themes look like is summarised in `references/appearance.md`.
 
+**Use the theme's components when it has them.** The header lines of `theme info` (everything
+before the first blank line) also list the theme's **structural components** — tags such as
+`<step>` or `<timeline>` that the theme defines out of ordinary shapes, pictures and text, one
+line each, sorted by name, inherited ones included:
+
+```text
+component step params=icon,label,note?,tone? slot=yes from=acme file=components/step.slide
+  One step of a process: icon tile, label and the description written inside
+component steps params= slot=yes from=acme file=components/steps.slide
+  A row of equally wide steps
+```
+
+`params=` are the attributes the tag takes, in order (a trailing `?` means optional — leave it
+out and the component does without it); `slot=yes` means it takes children (`<step …>…</step>`),
+`slot=no` that it is an empty tag (`<marker …/>`); `from=` is the theme in the `extends` chain
+that defines it. The indented line under a component, when present, is the theme's one-line
+description of what it is for. When the theme provides a component for what a slide needs, write the
+component instead of hand-assembling the same thing from `<row>`, `<shape>` and `<image>`:
+the theme owns its icon tile, colours and spacing, and a theme swap re-draws it.
+
+```html
+<slide id="flow">
+  <h2>How a deck ships</h2>
+  <steps>
+    <step icon="check" label="Write">Author slides in <strong>SOML</strong></step>
+    <step icon="arrow" label="Measure" note="under a second" grow="2">The browser lays them out</step>
+  </steps>
+</slide>
+```
+
+A component also takes the placement attributes of its root element (`grow`, `slot`, `enter`,
+`at`, …) — they go to where it sits, not to its inside. Its children follow the rules of the
+element its slot sits in (inline text here). Read the README for what each component is for.
+`this theme has no components` means there are none: build from the ordinary vocabulary.
+
+There is **no fallback**: a deck using `<step>` builds only with a theme that defines it.
+Switching to a theme without it fails with
+`<step> is a component that theme "minimal" does not define (defined by: acme)` — pick a theme
+that defines it, or rewrite those slides. A project may also define its own components under
+the project's `components/*.slide` (same file format as a theme's — see the theme skill); they
+are not listed by `theme info`, and may not reuse a name the theme already defines.
+
 **Then delete the three scaffold slides before writing your own.** They carry ids `cover`,
 `what`, and `end`, and a hand-written slide reusing one collides:
 `slide ID "cover" collides with slides/001_title.slide:2:12 (give one of them a different id, or remove the slide you do not need)`.
@@ -212,7 +257,8 @@ before faking them with images or hand-placed rectangles:
   files via `<image src="assets/x.svg">`.
 - **Overlap on purpose** (badges, watermarks, captions on pictures) → `<stack>` with `at`.
 - **A dark slide mid-deck** → `<slide invert>`, not literal colours.
-- **Highlighted words / a big number with a small unit** → `<mark>` and `<span size="…">` (smaller only).
+- **Highlighted words / a big number with a small unit** → `<mark>` and `<span size="…">` (smaller only);
+  a **word boxed in colour inside a sentence** → `<mark variant="callout">` (not a `<row>` of shape + text).
 - **Stepwise lists** → `<li reveal>` (web presenter only); **motion** → `enter="rise"` (or
   `fade` / `zoom` / `wipe`) on `<slide>` staggers its children; `enter="draw"` on a connector
   draws it in; `transition="fade|push"` on `<slide>`. Use motion to build up an argument, not on

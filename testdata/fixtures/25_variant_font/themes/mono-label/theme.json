@@ -1,0 +1,5 @@
+{
+  "$comment": "mono-label은 minimal의 키커 · 라벨을 고정폭으로 바꾸고 통계 수치를 제목 서체로 세운다 — 원고는 variant 이름과 슬롯만 적는다. 역할은 바뀌지 않는다.",
+  "name": "mono-label",
+  "extends": "minimal"
+}

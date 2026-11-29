@@ -28,8 +28,8 @@ those measured rects into EMU coordinates. Authors never touch coordinates.
 becomes the same kind of object, at the measured rect, with the same resolved appearance, in the
 same order. Where a line wraps inside a box is each engine's business — PPTX text bodies use
 `normAutofit`. Don't add fixes or tests whose goal is glyph/line-break/pixel parity. Themes are
-**design systems** (tokens + component defaults + variants + layout CSS), compiled to both CSS
-and the OOXML theme.
+**design systems** (tokens + component defaults + variants + layout CSS + structural components),
+compiled to both CSS and the OOXML theme.
 
 PDF rendering is out of scope (browser print covers it).
 
@@ -42,7 +42,8 @@ my-talk/
     001_title.slide      # file order = slide order (numeric prefix is sorting only)
     chapter/…            # subdirectories are chapters; `_`-prefixed files are ignored
   assets/…               # images referenced by <image src>
-  themes/<name>/         # optional local theme (theme.json, tokens.json, components.json, layouts/*.css)
+  components/…           # optional deck-local structural components (<define>), one per .slide file
+  themes/<name>/         # optional local theme (theme.json, tokens.json, components.json, layouts/*.css, components/*.slide)
 ```
 
 ```xml
@@ -61,6 +62,7 @@ Vocabulary (closed — unknown tags/attributes are diagnostics):
 - Text subset: `h1`–`h3`, `p`, `ul`/`ol`/`li`, `blockquote`, `pre`, `strong`, `em`, `code`, `a`, `br`, `span`, `mark`; `reveal` for stepwise appearance
 - Layout: `row`, `col`, `grid`, `spacer`, `stack` (overlap; `at`, `x`/`y`), plus a `style` escape hatch
 - `<shape>` (16 preset types + `type="path"` custom geometry; `fill` also takes `pattern(…)` hatches), `<image>` (`src` — PNG, JPEG or self-contained SVG; `id`, `fit`, `alt`), `<table>`/`tr`/`th`/`td`, `<chart>`/`<series>`/`<point>` (desugared into shapes + text, not a native chart part), `<connector>` (joins two measured boxes by `id`; drawn after the geometry pass)
+- Structural components: a theme's (or the project's) `components/*.slide` holds `<define name params>` with one body and an optional `<slot/>`; decks write the name as a tag, and `soml.Expand` turns it into ordinary vocabulary before `core.Resolve` (no fallback — a theme lacking a used component is an error)
 - Layouts (11): `content`, `title`, `section-divider`, `two-column`, `image-full`, `image-text`, `quote`, `code`, `stat`, `canvas`, `end` — each with named **slots** (`slot="title"` …) that become web `grid-area`s and PPTX `p:ph` placeholders
 - Built-in themes: `minimal` (default), `editorial`, `ink` (`core/themes/`). A theme name resolves to
   built-in ∪ project `themes/<name>/` ∪ installed `~/.balpyo/themes/<name>/` (`BALPYO_HOME`); `balpyo.json`
@@ -131,10 +133,12 @@ Vocabulary must exist in four layers at once: `soml` catalog (`soml/subset.go` `
 
 The gate is plain `go test ./...` on the host — no container. The only external tool
 is Chromium/Chrome, because the build itself needs it (geometry pass). Tests that need it skip
-when it is missing; `BALPYO_TEST_STRICT=1` (set in CI) turns those skips into failures. The
-built-in and example themes' Noto fonts must be installed too (`fonts-noto-core`,
-`fonts-noto-mono`, `fonts-noto-cjk`) — a measuring build warns about theme fonts the browser
-lacks, and the example gate requires zero warnings.
+when it is missing; `BALPYO_TEST_STRICT=1` (set in CI) turns those skips into failures. No OS
+fonts are needed: tests measure with the vendored subset Noto in `testdata/fonts/` (each measuring
+package's `TestMain` calls `testfonts.Use()`, which sets `BALPYO_FONT_DIR`), and
+`testkit.AssertFontsLinked` fails any fixture/example build whose theme fonts weren't linked. Adding
+text with new characters means rerunning `python3 testdata/fonts/regenerate.py`
+(`TestSubsetCoversRepositoryText` says so).
 
 What the suite judges, per fixture (`TestFixtures`) and per example (`TestExamplesBuildClean`):
 
@@ -179,8 +183,10 @@ make docs        # mkdocs build --strict (new pages must be in mkdocs.yml nav)
 ## Workflow conventions
 
 - Branches follow git flow: `develop` is the integration branch. `feature/*`, `fix/*` and `doc/*`
-  branch from `develop` and their PRs target `develop`. A release merges `develop` into `main` and
-  tags the merge commit `vX.Y.Z` — the version lives only in the tag.
+  branch from `develop` and their PRs target `develop`. A release merges `develop` into `main` with a
+  **merge commit** (never squash/rebase), fast-forwards `develop` to `main`, and tags the merge commit
+  `vX.Y.Z` — the version lives only in the tag. `main` takes PRs only (green CI required); `develop`
+  can't be deleted or force-pushed. Full procedure: `contributing/internals/release.md`.
 - Open work lives in `contributing/backlog.md` (unordered). Each item is tests → implementation
   (`soml` → `core` → renderers) → docs; delete the entry when it lands.
 - Decisions that change a contract get an ADR in `contributing/decisions/` (Korean; context →

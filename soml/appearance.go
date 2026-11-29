@@ -51,6 +51,9 @@ type Appearance struct {
 	// Enter는 확정된 등장이다 (motion.go) — `enter`를 가졌거나 `<slide enter>`를 물려받은 요소에만 실린다.
 	// Reveal과 같은 이유로 TextStyle 밖이다: 외관이 아니라 발표 순서다.
 	Enter *Entrance
+	// Bleed는 확정된 블리드 방향이다 (bleed.go) — `bleed`를 가진 `<shape>` · `<image>`에만 실린다. 외관이 아니라
+	// **그리는 자리**라 캐스케이드 · variant가 없다. 렌더러는 잰 배치 상자를 Bleed.Extend로 늘린 상자에 그린다.
+	Bleed *Bleed
 	// Connector는 확정된 연결선이다 (connector.go) — `<connector>`에만 채워진다. 렌더러는 잇는 두
 	// 상자의 잰 rect와 이 값으로 경로를 계산한다 (render/route).
 	Connector *ConnectorStyle
@@ -367,6 +370,10 @@ type Theme struct {
 	// `<image src="theme:…">`) — 키는 `themes/<그 파일을 가진 테마>/assets/…`다. 덱의 에셋 표(Deck.Assets)와 같은 항목 모양이고, 에셋
 	// 패스가 슬라이드가 실제로 쓴 것만 그 표로 옮긴다 — 렌더러는 덱의 표 하나만 읽는다.
 	Assets Assets
+	// FontFaces는 폰트 토큰의 가족 이름에 이어진 **글꼴 파일**이다 (font.go) — 테마가 실은 것과 프로젝트가
+	// 이은 것을 core가 우선순위대로 한 표로 모은다. 토큰은 여전히 이름이다: 웹은 이 표를 `@font-face`로
+	// 인라인해 그 이름이 이 파일을 가리키게 하고, PPTX는 지금처럼 이름만 싣는다.
+	FontFaces FontFaces
 }
 
 // Color는 이름으로 색 토큰을 찾는다.

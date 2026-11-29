@@ -21,6 +21,13 @@ import (
 	"github.com/k2sebeom/balpyo/soml"
 )
 
+// FontDirEnv는 빌드에 글꼴 디렉토리를 붙이는 환경 변수다 (Options.FontDir가 비었을 때).
+//
+// ThemeHome과 달리 파이프라인이 읽는 이유: 글꼴 공급은 덱이 아니라 기계의 사실이라, CLI의 모든 명령(build ·
+// check · watch · preview · snap)과 파이프라인을 직접 부르는 테스트가 같은 한 자리에서 따라야 한다. 테스트는
+// 저장소의 testdata/fonts/를 이 변수로 가리킨다 (internal/testfonts).
+const FontDirEnv = "BALPYO_FONT_DIR"
+
 // Options는 빌드 입력이다. 값은 이미 CLI 플래그 > balpyo.json > 기본값 순으로 정해진
 // 상태로 들어온다.
 type Options struct {
@@ -40,6 +47,10 @@ type Options struct {
 	// 쓰는 자리). 비면 설치한 테마를 보지 않는다: 테스트가 개발자의 홈에 매이지 않고, 홈을 정하는
 	// 일(`BALPYO_HOME` · `~/.balpyo`)은 CLI의 몫이다.
 	ThemeHome string
+	// FontDir는 이 빌드에 붙이는 **글꼴 디렉토리**다 — 파일의 가족 이름이 테마의 폰트 토큰과 같으면 그 파일이
+	// 실려 측정과 웹 산출물이 그 면을 쓴다 (프로젝트의 `fonts/`와 같은 규칙, 우선순위는 프로젝트 · 테마의 링크
+	// 아래). 운영체제에 글꼴을 설치하는 대신 디렉토리 하나를 가리키는 길이다. 비면 환경 변수 FontDirEnv를 본다.
+	FontDir string
 	// Strict는 경고를 에러로 승격한다.
 	Strict bool
 	// CheckLayout은 배치 진단(geom.Diagnose)을 위해 **지오메트리 패스를 강제**한다.
@@ -127,6 +138,17 @@ func LoadDeck(opts Options) (*soml.Deck, soml.Diagnostics, error) {
 	// 테마 이름의 어휘도 이 기준을 쓴다 (`themes/<이름>/`) — 설치한 테마의 홈은 이 값에 붙어서
 	// 이름을 찾는 자리만 늘린다 (파일은 여전히 프로젝트 루트에서 읽는다).
 	fsys := core.WithInstalledThemes(os.DirFS(projectDir), home)
+	fontDir := opts.FontDir
+	if fontDir == "" {
+		fontDir = os.Getenv(FontDirEnv)
+	}
+	if fontDir != "" {
+		info, err := os.Stat(fontDir)
+		if err != nil || !info.IsDir() {
+			return nil, nil, fmt.Errorf("font directory %s is not a directory", fontDir)
+		}
+		fsys = core.WithFontDir(fsys, os.DirFS(fontDir), filepath.ToSlash(fontDir))
+	}
 
 	// 테마 옵션은 설정을 **읽은 뒤** 갈아 끼운다 (OutDir과 같은 자리): 아래 흐름은 cfg 하나만
 	// 보므로 덮어쓰기가 여기서 끝나야 값 층·렌더러가 두 출처를 알 필요가 없다. 어휘 검사를
@@ -145,6 +167,14 @@ func LoadDeck(opts Options) (*soml.Deck, soml.Diagnostics, error) {
 	if len(files) == 0 {
 		return nil, nil, fmt.Errorf("no slides: %s/ needs %s files", cfg.SlidesDir, soml.Ext)
 	}
+	// 컴포넌트 어휘는 **파싱 전에** 정한다 — 파서가 그 어휘로 사용처를 판정한다 (`<step>`이 태그인지,
+	// 그 자리에 놓일 수 있는지). 테마는 플래그를 반영한 cfg.Theme이고 fsys는 Resolve와 같은 것이라,
+	// 어휘의 테마와 외관의 테마가 갈릴 수 없다. 어휘 진단(정의 파일의 오타 · 이름 겹침)은 슬라이드
+	// 진단과 함께 쌓여 아래에서 한 번에 판정된다.
+	comps, diags, err := core.LoadComponents(fsys, cfg.Theme)
+	if err != nil {
+		return nil, nil, err
+	}
 
 	deck := &soml.Deck{
 		Title:  cfg.Title,
@@ -160,14 +190,13 @@ func LoadDeck(opts Options) (*soml.Deck, soml.Diagnostics, error) {
 		Chrome: soml.DeckChrome{Footer: cfg.Footer, PageNumber: cfg.PageNumber},
 		Slides: make([]*soml.Slide, 0, len(files)),
 	}
-	var diags soml.Diagnostics
 	for _, file := range files {
 		source := path.Join(cfg.SlidesDir, file.Path)
 		src, err := os.ReadFile(filepath.Join(projectDir, filepath.FromSlash(source)))
 		if err != nil {
 			return nil, nil, fmt.Errorf("cannot read %s: %w", source, err)
 		}
-		doc, fileDiags := soml.Parse(source, string(src))
+		doc, fileDiags := soml.ParseWith(source, string(src), comps)
 		diags = append(diags, fileDiags...)
 		// `<slide skip>`은 파일을 남기되 덱에서 뺀다. Index를 남은 슬라이드로
 		// 다시 세기 때문에 이 판단이 렌더러보다 앞에 있어야 한다 — 렌더러가 건너뛰면
@@ -197,8 +226,10 @@ func LoadDeck(opts Options) (*soml.Deck, soml.Diagnostics, error) {
 			Transition:     soml.SlideTransition(doc.Transition),
 			TransitionSpan: doc.TransitionSpan,
 			Notes:          doc.Notes,
-			Content:        doc.Content,
-			Tokens:         doc.Tokens,
+			// 컴포넌트는 여기서 기존 어휘로 펼친다 — 값 층 · 측정 · 렌더러는 컴포넌트를 모른다. 펼친
+			// 노드의 구간은 정의와 사용처를 기억하므로 아래 층의 진단도 두 자리를 함께 말한다.
+			Content: soml.Expand(source, doc.Content, comps),
+			Tokens:  doc.Tokens,
 		})
 	}
 
@@ -294,8 +325,8 @@ func needsGeometry(deck *soml.Deck, targets []render.Target, checkLayout bool) b
 		return false
 	}
 	if checkLayout || deckHasConnectors(deck) || deckHasMeasuredInk(deck) {
-		// 연결선의 끝점과 잰 박스로 그리는 도형(cube · 괄호)의 그림은 잰 rect에서 나오므로 HTML만 내는
-		// 빌드도 잰다.
+		// 연결선의 끝점, 잰 박스로 그리는 도형(cube · 괄호)의 그림, 블리드의 그리는 상자는 잰 rect에서 나오므로
+		// HTML만 내는 빌드도 잰다.
 		return true
 	}
 	for _, target := range targets {
@@ -318,7 +349,8 @@ func deckHasConnectors(deck *soml.Deck) bool {
 	return false
 }
 
-// deckHasMeasuredInk는 잰 박스로 그림을 그리는 도형이 있는지다 (web.ShapeDrawnFromMeasuredBox).
+// deckHasMeasuredInk는 잰 박스로 그림을 그리는 요소가 있는지다 — 잰 박스로 그리는 도형(web.ShapeDrawnFromMeasuredBox)과
+// 블리드를 가진 도형 · 그림이다.
 func deckHasMeasuredInk(deck *soml.Deck) bool {
 	var walk func(nodes []soml.Node) bool
 	walk = func(nodes []soml.Node) bool {
@@ -328,6 +360,10 @@ func deckHasMeasuredInk(deck *soml.Deck) bool {
 				continue
 			}
 			if s := elem.ShapeStyle(); s != nil && web.ShapeDrawnFromMeasuredBox(*s) {
+				return true
+			}
+			if elem.BleedOf() != nil {
+				// 블리드의 그리는 상자는 잰 배치 상자를 스테이지 끝까지 늘린 것이다.
 				return true
 			}
 			if walk(elem.Children) {

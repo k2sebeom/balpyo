@@ -1,0 +1,8 @@
+<!-- 테마가 실은 글꼴. 제목은 heading 토큰의 "Press Start 2P"로 그려지는데, 그 글꼴은 이 기계에 설치되어
+     있지 않아도 된다 — 웹 산출물이 테마의 파일을 @font-face로 인라인하고, 측정 브라우저와 내장 렌더러가 그
+     면으로 잰다. 픽셀 글꼴이라 대체 글꼴과 폭이 크게 달라서, 대체 글꼴로 쟀다면 박스가 눈에 띄게 줄어든다. -->
+<slide id="fonts-title" layout="title">
+  <text slot="title" role="title">PRESS START</text>
+  <text slot="subtitle" role="body" color="muted">테마가 실은 글꼴로 잰다</text>
+  <note>The heading face ships with the theme.</note>
+</slide>

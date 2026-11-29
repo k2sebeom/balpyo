@@ -1,0 +1,5 @@
+{
+  "$comment": "brand는 brand-base의 컴포넌트를 물려받고 milestone 하나만 같은 이름으로 다시 정의한다 — 대체는 이름 단위로 통째다. 원고의 <milestone>은 그대로다.",
+  "name": "brand",
+  "extends": "brand-base"
+}

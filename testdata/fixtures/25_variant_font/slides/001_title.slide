@@ -1,0 +1,7 @@
+<!-- 표지 슬롯의 키커가 테마 variant로 고정폭 글꼴을 받는다. 키커 슬롯은 PPTX 플레이스홀더라, mono
+     처럼 fontScheme 자리가 없는 글꼴도 플레이스홀더 안의 편집 가능한 런(리터럴 typeface)으로 남는다. -->
+<slide id="cover" layout="title">
+  <text slot="kicker" variant="kicker">Field notes</text>
+  <h1 slot="title">고정폭 라벨</h1>
+  <text slot="subtitle" role="heading" color="muted">역할은 그대로, 글꼴만 테마가 바꾼다</text>
+</slide>

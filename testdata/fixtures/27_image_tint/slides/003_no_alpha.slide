@@ -1,0 +1,7 @@
+<!-- A picture without an alpha channel (an RGB PNG here; a JPEG is the same) has every pixel visible,
+     so tint paints the whole picture as a solid token-colored rectangle — both targets draw the same
+     rectangle, and the build warns that this is what gets painted. -->
+<slide id="no-alpha">
+  <h2>No alpha channel</h2>
+  <image src="assets/badge.png" w="128" tint="fg" alt="Badge painted as a rectangle"/>
+</slide>

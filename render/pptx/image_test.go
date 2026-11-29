@@ -227,8 +227,11 @@ func TestRenderPicAppearance(t *testing.T) {
 		{"flip", "v", `flip="v"`, []string{`<a:xfrm flipV="1">`}, nil},
 		{"flip", "hv", `flip="hv"`, []string{`<a:xfrm flipH="1" flipV="1">`}, nil},
 
+		// tint — blip의 duotone이다 (두 색이 같은 schemeClr — tint_test.go가 모양 전체를 본다).
+		{"tint", "토큰", `tint="accent1"`, []string{"<a:duotone>", `<a:schemeClr val="accent1"/>`}, []string{"<a:srgbClr"}},
+
 		// 정하지 않은 외관은 아무 요소도 내지 않는다 (soml.ImageStyle의 nil 계약).
-		{"", "정하지 않음", "", nil, []string{"<a:effectLst>", "<a:alphaModFix", `prst="roundRect"`, "rot=", "flipH=", "flipV=", "<a:srcRect"}},
+		{"", "정하지 않음", "", nil, []string{"<a:effectLst>", "<a:alphaModFix", "<a:duotone", `prst="roundRect"`, "rot=", "flipH=", "flipV=", "<a:srcRect"}},
 	}
 	covered := map[string]bool{}
 	for _, tc := range tests {

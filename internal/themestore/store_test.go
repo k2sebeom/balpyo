@@ -387,6 +387,24 @@ func TestInstallReportsLint(t *testing.T) {
 	}
 }
 
+// 설치는 구조 컴포넌트 정의 파일의 오류도 원본 파일의 line:col로 보고한다.
+func TestInstallReportsComponentDefinitionErrors(t *testing.T) {
+	s, gh := newStore(t)
+	files := map[string]string{"components/step.slide": "<define name=\"step\" params=\"label\" description=\"One step\">\n  <col><text>{lable}</text></col>\n</define>\n"}
+	child(files, "", "acme", "")
+	gh.set("acme/theme@HEAD", repo{files: files})
+	res, err := s.Install(context.Background(), mustSource(t, "github.com/acme/theme"), InstallOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(res.Lint) != 1 {
+		t.Fatalf("정의 오류 하나여야 한다: %v", res.Lint)
+	}
+	if got, want := res.Lint[0].String(), "github.com/acme/theme/components/step.slide:2:14: error: unknown parameter {lable}"; !strings.HasPrefix(got, want) {
+		t.Errorf("진단 = %q, want prefix %q", got, want)
+	}
+}
+
 func TestInstallMissingRepo(t *testing.T) {
 	s, _ := newStore(t)
 	_, err := s.Install(context.Background(), mustSource(t, "github.com/acme/nothing"), InstallOptions{})

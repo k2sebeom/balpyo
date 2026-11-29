@@ -98,7 +98,8 @@ func runThemeInstall(args []string, stdout, stderr io.Writer) error {
 
 // runThemeInfo는 `balpyo theme info <이름>`이다 — 테마를 만든 사람이 README.md에 적은 쓰임새를 낸다.
 //
-// 첫 줄은 이름이 풀린 자리, 부모가 있으면 둘째 줄은 부모를 볼 명령이고, 빈 줄 뒤는 README의 바이트
+// 첫 줄은 이름이 풀린 자리, 부모가 있으면 둘째 줄은 부모를 볼 명령, 그 뒤가 컴포넌트 목록
+// (printThemeComponents)이고, 빈 줄 뒤는 README의 바이트
 // 그대로다: 덱을 쓰는 사람(과 에이전트)이 읽는 것이 테마 저장소의 README와 같은 글이어야 한다. 부모의
 // README를 합치지 않는 이유는 자식이 부모의 의도를 바꾸는 테마일 수 있다는 것이다.
 func runThemeInfo(args []string, stdout, stderr io.Writer) error {
@@ -135,6 +136,7 @@ func runThemeInfo(args []string, stdout, stderr io.Writer) error {
 	if info.Extends != "" {
 		fmt.Fprintf(stdout, "extends %s — see: balpyo theme info %s\n", info.Extends, info.Extends)
 	}
+	printThemeComponents(stdout, info)
 	fmt.Fprintln(stdout)
 	if !info.HasReadme {
 		fmt.Fprintln(stdout, "this theme has no README.md")
@@ -142,6 +144,49 @@ func runThemeInfo(args []string, stdout, stderr io.Writer) error {
 	}
 	_, err = stdout.Write(info.Readme)
 	return err
+}
+
+// printThemeComponents는 테마가 제공하는 컴포넌트를 머리 줄로 낸다 — 컴포넌트마다 한 줄:
+//
+//	component <이름> params=<인자,…> slot=<yes|no> from=<테마> file=<정의 파일>
+//
+// 덱을 쓰는 에이전트와 스크립트가 읽는 목록이라 모양을 고정한다: 필드 순서가 정해져 있고, 이름 · 인자 ·
+// 테마 이름에는 공백이 없으며, 공백이 있을 수 있는 파일 경로가 맨 끝이다 (`file=` 뒤의 나머지 전부).
+// 선택 인자는 `?`를 붙이고 인자가 없으면 `params=`가 빈 값이다. 순서는 이름순이다.
+//
+// 컴포넌트가 없는 테마도 한 줄을 적는다. 줄이 없으면 "이 테마에 없다"와 "이 바이너리가 목록을 내지
+// 않는다"가 구별되지 않는다 — 읽는 쪽이 일반 어휘로 조립해도 되는지를 이 줄로 안다. 체인을 읽지 못하면
+// 그 사실을 한 줄로 적고 README는 그대로 낸다 (깨진 테마의 README가 고칠 길을 말할 수 있다).
+func printThemeComponents(w io.Writer, info core.ThemeInfo) {
+	switch {
+	case info.ComponentsErr != nil:
+		fmt.Fprintf(w, "components cannot be listed: %v\n", info.ComponentsErr)
+		return
+	case len(info.Components) == 0:
+		fmt.Fprintln(w, "this theme has no components")
+		return
+	}
+	for _, c := range info.Components {
+		params := make([]string, len(c.Params))
+		for i, p := range c.Params {
+			params[i] = p.Name
+			if p.Optional {
+				params[i] += "?"
+			}
+		}
+		slot := "no"
+		if c.HasSlot {
+			slot = "yes"
+		}
+		fmt.Fprintf(w, "component %s params=%s slot=%s from=%s file=%s\n",
+			c.Name, strings.Join(params, ","), slot, c.Theme, c.File)
+		// 설명은 컴포넌트 줄 아래 두 칸 들여쓴 줄이다 — 공백이 든 글이라 `file=`(줄의 나머지가 경로) 뒤에
+		// 붙일 수 없고, 들여쓰기로 어느 컴포넌트의 것인지 줄 단위로 읽힌다. 빈 줄이 아니므로 머리 블록은
+		// 그대로 첫 빈 줄에서 끝난다.
+		if c.Description != "" {
+			fmt.Fprintf(w, "  %s\n", c.Description)
+		}
+	}
 }
 
 func printInstalled(w io.Writer, store *themestore.Store, res themestore.InstallResult) {

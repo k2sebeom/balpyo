@@ -164,11 +164,15 @@ func writePicShape(b *strings.Builder, deck *soml.Deck, slide *soml.Slide, elem 
 		}
 		embedExt = fallbackExt
 	}
-	spec, err := picSpec(shapeID, elem.Name+" "+id, box.Rect, *style, asset, rels.mediaID(mediaTarget(n, embedExt)))
+	// 블리드한 그림은 배치 상자를 스테이지 끝까지 늘린 상자에 그려진다 (geom.DrawnRect). 확정 fit이 cover이므로
+	// 크롭이 늘린 상자의 비율에서 다시 계산된다.
+	rect := geom.DrawnRect(deck.Stage, elem, box.Rect)
+	spec, err := picSpec(shapeID, elem.Name+" "+id, rect, *style, asset, rels.mediaID(mediaTarget(n, embedExt)))
 	if err != nil {
 		return fmt.Errorf("%s:%s <%s>: %w", slide.Source, elem.Span, elem.Name, err)
 	}
-	if asset.Format == soml.FormatSVG {
+	if asset.Format == soml.FormatSVG && style.Tint == nil {
+		// 칠한 SVG는 대체 PNG만 가리킨다 (vectorSVGs의 근거).
 		spec.svgEmbed = rels.mediaID(mediaTarget(n, ext))
 	}
 	spec.ph = slotPlaceholder(slide, elem)
@@ -195,6 +199,8 @@ type picInfo struct {
 	crop srcRect
 	// alpha는 불투명도다 (nil이면 alphaModFix 없음). 그림·선·그림자에 함께 실린다.
 	alpha *float64
+	// tint는 그림을 칠하는 색이다 (nil이면 재색칠 없음) — blip의 `a:duotone`이 된다 (writePic).
+	tint *soml.Color
 	xfrm
 	preset string
 	adjust []spAdjust
@@ -278,6 +284,7 @@ func picSpec(id int, name string, rect geom.Rect, style soml.ImageStyle, asset s
 		spec.adjust = []spAdjust{{name: adjust.Name, val: val}}
 	}
 	spec.shadow = style.Shadow
+	spec.tint = style.Tint
 	if style.Opacity != nil {
 		if *style.Opacity < 0 || *style.Opacity > 1 {
 			// 웹과 같은 관문이다 (imageInkCSS) — 범위 밖 알파는 뷰어가 조용히 자른다.
@@ -417,8 +424,23 @@ func writePic(b *strings.Builder, spec picInfo, theme soml.Theme) error {
 		return fmt.Errorf("empty media relationship id")
 	}
 	w(1, "<p:blipFill>")
-	if spec.alpha != nil || spec.svgEmbed != "" {
+	if spec.alpha != nil || spec.svgEmbed != "" || spec.tint != nil {
 		w(2, fmt.Sprintf(`<a:blip r:embed="%s">`, spec.embed))
+		if spec.tint != nil {
+			// `tint`는 **두 색이 같은 `a:duotone`**이다. duotone은 픽셀마다 밝기로 두 색 사이를 보간하므로 두 색이
+			// 같으면 모든 픽셀이 그 색이 되고, 알파는 건드리지 않는다 — "모양은 두고 색만 토큰 색"이 정확히 그것이다.
+			// PowerPoint의 "다시 칠하기"가 내는 요소라 편집기에서 그림 서식으로 보이고 되돌릴 수 있으며, 색은
+			// schemeClr로 남아 테마 색 편집과 반전된 장(overrideClrMapping)을 따라간다. `a:clrChange`는 정해진 색
+			// 하나만 바꾸어 안티에일리어싱된 가장자리가 남고, `a:clrRepl`은 소비자들이 그리지 않는다.
+			// 순서는 재색칠 → 불투명도다 (칠한 색을 흐리게 한다 — 웹의 마스크 뒤 opacity와 같다).
+			w(3, "<a:duotone>")
+			for range 2 {
+				if err := writeColor(w, 4, *spec.tint, nil, theme); err != nil {
+					return err
+				}
+			}
+			w(3, "</a:duotone>")
+		}
 		if spec.alpha != nil {
 			w(3, fmt.Sprintf(`<a:alphaModFix amt="%d"/>`, Alpha(*spec.alpha)))
 		}
@@ -475,6 +497,7 @@ func mediaParts(deck *soml.Deck, g *geom.Geometry) ([]part, error) {
 	if len(deck.Assets) == 0 {
 		return nil, nil
 	}
+	vector := vectorSVGs(deck)
 	parts := make([]part, 0, len(deck.Assets))
 	for i, asset := range deck.Assets {
 		ext := asset.Format.Ext()
@@ -485,7 +508,9 @@ func mediaParts(deck *soml.Deck, g *geom.Geometry) ([]part, error) {
 			// 빈 파트는 파일을 열 수는 있게 두고 그림만 비운다 — 조용한 실패다.
 			return nil, fmt.Errorf("asset %q has no bytes — the deck did not go through the asset pass", asset.Key)
 		}
-		parts = append(parts, part{name: mediaPart(i+1, ext), data: asset.Bytes})
+		if asset.Format != soml.FormatSVG || vector[asset.Key] {
+			parts = append(parts, part{name: mediaPart(i+1, ext), data: asset.Bytes})
+		}
 		if asset.Format == soml.FormatSVG {
 			// 대체 PNG는 원본과 같은 번호의 형제 파트다 — 그림 하나가 파트 둘이다.
 			png, ok := g.Fallback(asset.Key)
@@ -496,6 +521,33 @@ func mediaParts(deck *soml.Deck, g *geom.Geometry) ([]part, error) {
 		}
 	}
 	return parts, nil
+}
+
+// vectorSVGs는 원본 파트가 필요한 SVG 에셋이다 — 칠하지 않은(`tint` 없는) 그림이 하나라도 가리키는 SVG.
+//
+// 칠한 SVG 그림은 svgBlip 없이 대체 PNG만 가리킨다: svgBlip을 그리는 소비자(PowerPoint)는 벡터를 그리며, 그때
+// blip의 재색칠(`a:duotone`)을 적용한다는 보장이 없다 — 그러면 어두운 테마에서 로고가 사라지는 실패가 PowerPoint
+// 에서만 남는다. 대체 PNG는 모든 소비자가 재색칠해 그린다. 칠한 쓰임뿐인 SVG의 원본 파트는 아무 관계도 가리키지
+// 않으므로 패키지에 넣지 않는다 (쓰이지 않는 파트는 파일만 부풀린다). 웹은 언제나 원본 SVG를 마스크로 쓴다.
+func vectorSVGs(deck *soml.Deck) map[string]bool {
+	used := map[string]bool{}
+	var walk func(nodes []soml.Node)
+	walk = func(nodes []soml.Node) {
+		for _, node := range nodes {
+			elem, ok := node.(*soml.Element)
+			if !ok {
+				continue
+			}
+			if style := elem.ImageStyle(); style != nil && style.Tint == nil && style.Src != "" {
+				used[style.Src] = true
+			}
+			walk(elem.Children)
+		}
+	}
+	for _, slide := range deck.Slides {
+		walk(slide.Content)
+	}
+	return used
 }
 
 // mediaDefault는 `[Content_Types].xml`의 `Default` 항목 하나다 (확장자 → 콘텐츠 타입).
@@ -532,9 +584,12 @@ func mediaDefaults(deck *soml.Deck) ([]mediaDefault, error) {
 		defaults = append(defaults, mediaDefault{Ext: ext, ContentType: contentType})
 		return nil
 	}
+	vector := vectorSVGs(deck)
 	for _, asset := range deck.Assets {
-		if err := add(asset.Format, asset.Key); err != nil {
-			return nil, err
+		if asset.Format != soml.FormatSVG || vector[asset.Key] {
+			if err := add(asset.Format, asset.Key); err != nil {
+				return nil, err
+			}
 		}
 		if asset.Format == soml.FormatSVG {
 			// SVG에는 대체 PNG 파트가 따라온다 (mediaParts).

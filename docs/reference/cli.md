@@ -217,8 +217,9 @@ slides/003_kpis.slide:7:6: warning: <p> overflows its parent <shape> at the bott
 
 좌표를 재는 빌드는 테마의 글꼴 토큰(`latin`·`ea` 슬롯)마다 측정 브라우저가 **그 글꼴로
 실제로 그리는지** 묻는다. 없는 글꼴이 있으면 브라우저는 대체 글꼴로 재고, PowerPoint는 테마에
-적힌 글꼴로 그린다 — PPTX의 텍스트 박스가 그 차이만큼 넘치거나 남는다. 없는 글꼴마다 경고
-하나가 나온다 (위치 없음 — 원인은 슬라이드가 아니라 테마와 이 기계의 조합이다):
+적힌 글꼴로 그린다 — PPTX의 텍스트 박스가 그 차이만큼 넘치거나 남는다. 실리지도(테마의 `files` ·
+프로젝트의 `fonts/` · [글꼴 디렉토리](#글꼴-디렉토리)) 설치되지도 않은 글꼴마다 경고 하나가 나온다
+(위치 없음 — 원인은 슬라이드가 아니라 테마와 이 기계의 조합이다):
 
 ```
 warning: theme "corp" font "Malgun Gothic" (heading.ea, body.ea) is missing from the measuring browser — the layout was measured with a fallback font, so text boxes will be off when PowerPoint draws with this font. Install the font on the build machine, or change the theme's font token to an installed font
@@ -229,7 +230,35 @@ warning: theme "corp" font "Malgun Gothic" (heading.ea, body.ea) is missing from
 - 재지 않는 빌드(`--target html`만, `--check-layout` 없이)는 묻지 않는다. 웹 산출물은 보는
   사람의 브라우저가 자기 글꼴로 그린다.
 - `--strict`는 이 경고도 에러로 바꾼다. CI에서 `--strict`를 쓴다면 러너에 테마의 글꼴을
-  설치한다 (Debian/Ubuntu에서 내장 테마는 `fonts-noto-core` · `fonts-noto-mono` · `fonts-noto-cjk`).
+  설치하거나 (Debian/Ubuntu에서 내장 테마는 `fonts-noto-core` · `fonts-noto-mono` · `fonts-noto-cjk`)
+  글꼴 파일을 싣는다 — [글꼴 파일](theme.md#글꼴-파일-files) · [글꼴 디렉토리](#글꼴-디렉토리).
+- **실린 글꼴은 묻는 방법이 다르다.** 파일이 이어진 이름은 문서의 `@font-face`(실린 파일)로 그렸는지를
+  본다 — 같은 이름이 설치되어 있어도 실린 파일을 쓰지 않았다면 실패다. 브라우저가 실린 파일을 거절하면
+  측정이 멈춘다 (`the browser rejected linked font files: …`). 측정이 멈추지 않았는데 그 면으로 그리지
+  않았다면 설치를 권하지 않는 경고가 나온다:
+
+```
+warning: theme "acme" font "Acme Sans" is linked to themes/acme/fonts/AcmeSans.otf, but the measuring browser did not draw with it — the browser rejected the file, so the layout was measured with a fallback font. Check that the file opens in a font viewer, or link another build of the font
+```
+
+### 글꼴 디렉토리
+
+환경 변수 `BALPYO_FONT_DIR`이 가리키는 디렉토리는 운영체제에 글꼴을 설치하는 것을 대신한다. 그 안의
+`.ttf` · `.otf`(하위 디렉토리 포함) 가운데 **파일 안의 가족 이름**이 테마 토큰의 이름과 같은 것이 그 이름에
+실려, 측정 · 웹 산출물 · `snap`이 그 파일을 쓴다 — 프로젝트의 `fonts/`와 같은 규칙이다. `build` · `check` ·
+`watch` · `preview` · `snap`이 모두 따른다.
+
+```bash
+# CI 러너: 글꼴을 설치하지 않고 저장소의 글꼴 디렉토리로 잰다
+BALPYO_FONT_DIR=$PWD/ci/fonts balpyo check --check-layout --strict
+```
+
+- 우선순위는 프로젝트의 `fonts/`와 테마의 `files` **아래**, 설치된 글꼴 위다 — 덱이나 테마가 실은 가족은
+  디렉토리의 같은 이름을 쓰지 않는다 ([우선순위](theme.md#덱이-잇는-글꼴-프로젝트의-fonts)).
+- 디렉토리가 없으면 빌드가 멈춘다 (`font directory … is not a directory`). 받지 않는 글꼴 형식이나 읽지
+  못하는 파일은 경로를 담은 에러다.
+- 실린 파일은 웹 산출물에 인라인되므로, 이 변수를 정한 기계와 정하지 않은 기계의 `index.html`은 다르다
+  (설치된 글꼴이 측정을 바꾸는 것과 같은 성질이다).
 
 ```bash
 # 저작 루프에서 한 번 확인한다 (브라우저를 띄운다)
@@ -565,8 +594,9 @@ stderr에 낸다. `--strict`면 그 경고가 에러가 되어 종료 코드가 
 산출물(`index.html` · PPTX)과 `build --check-layout`의 판정은 여전히 브라우저가 잰 값에서 나온다 —
 이 명령은 그 앞의 빠른 확인이다.
 
-글꼴은 시스템에 설치된 것(fontconfig 목록)에서 고른다. 테마 글꼴이 없으면 조용히 비슷한 글꼴로
-물러선다 — 글꼴이 빠졌는지 확인하는 것은 `build`의 [글꼴 경고](#글꼴-경고)다.
+글꼴은 실린 글꼴 파일(웹 산출물의 `@font-face`)과 시스템에 설치된 것(fontconfig 목록)에서 고른다. 테마
+글꼴이 실리지도 설치되지도 않았으면 조용히 비슷한 글꼴로 물러선다 — 글꼴이 빠졌는지 확인하는 것은
+`build`의 [글꼴 경고](#글꼴-경고)다.
 
 ### 아직 아닌 것
 
@@ -592,7 +622,7 @@ balpyo theme update [name...]
 |---|---|
 | `install` | 저장소를 받아(경로면 그 디렉토리를 복사해) 테마를 설치한다. 이름을 주지 않으면 찾은 테마 전부, 주면 그 테마와 같은 저장소 안의 `extends` 부모. `--force`는 다른 출처에서 설치한 같은 이름을 갈아 끼운다 |
 | `list` | 쓸 수 있는 테마를 자리별로 나열한다 — 내장, 설치한 테마(출처·커밋), `--project`의 `themes/`. 겹치는 이름을 표시한다 |
-| `info` | 테마 하나가 어디서 왔는지(내장 · `--project`의 `themes/` · 설치한 테마)와 부모를 적고, 테마의 `README.md`를 그대로 출력한다 |
+| `info` | 테마 하나가 어디서 왔는지(내장 · `--project`의 `themes/` · 설치한 테마)와 부모, 테마가 제공하는 컴포넌트를 적고, 테마의 `README.md`를 그대로 출력한다 |
 | `remove` | 설치한 테마를 지운다. 남는 설치한 테마가 상속하는 테마는 지우지 않는다 |
 | `update` | 설치한 테마를 기록한 출처·ref에서 다시 받는다 (경로에서 설치한 테마는 그 디렉토리에서 다시 복사한다) (이름을 주지 않으면 출처를 아는 테마 전부). 같은 저장소의 테마는 한 번에 받는다 |
 
@@ -639,19 +669,45 @@ see: balpyo theme info acme
 ```
 
 `info`는 이름을 빌드와 같은 규칙으로 찾는다 — `balpyo.json`에 적을 수 있는 이름이면 무엇이든 받는다.
-첫 줄은 자리, 부모가 있으면 둘째 줄은 부모를 볼 명령이고, 빈 줄 뒤가 `README.md`의 내용 그대로다.
-부모의 README는 합치지 않는다. README가 없는 테마는 `this theme has no README.md`를 적고 성공한다.
-무엇을 적는지는 [테마 패키지](theme.md#readmemd-덱-저자에게-쓰는-글)에 있다.
+첫 줄은 자리, 부모가 있으면 둘째 줄은 부모를 볼 명령, 그 뒤가 컴포넌트 목록이고, 빈 줄 뒤가
+`README.md`의 내용 그대로다. 머리 줄들은 처음 나오는 빈 줄에서 끝난다. 부모의 README는 합치지 않는다.
+README가 없는 테마는 `this theme has no README.md`를 적고 성공한다. 무엇을 적는지는
+[테마 패키지](theme.md#readmemd-덱-저자에게-쓰는-글)에 있다.
 
 ```
 $ balpyo theme info acme-dark
 acme-dark — installed theme (/home/me/.balpyo/themes/acme-dark)
 extends acme — see: balpyo theme info acme
+component milestone params=year slot=yes from=acme-dark file=components/milestone.slide
+  One point in time: a marker, the year and what happened
+component step params=icon,label,note?,tone? slot=yes from=acme file=components/step.slide
+  One step of a process: icon tile, label and the description written inside
+component steps params= slot=yes from=acme file=components/steps.slide
 
 # acme-dark
 
 The dark variant of acme for stages and demos. …
 ```
+
+컴포넌트 목록은 이 테마로 빌드한 덱이 태그로 쓸 수 있는 구조 컴포넌트 전부다 — `extends` 체인에서
+물려받은 것을 포함하고, 자식 테마가 같은 이름을 다시 정의했으면 자식의 것이다. 프로젝트 루트의
+`components/`는 덱 한 벌의 것이라 목록에 없다. 컴포넌트마다 한 줄이고 이름순이며, 필드의 순서와 모양은
+고정이다:
+
+| 필드 | 뜻 |
+|---|---|
+| `component <이름>` | 사용처의 태그 이름 (`<step …>`) |
+| `params=` | 선언 순서의 인자, 쉼표로 구분. `?`로 끝나면 생략할 수 있다. 인자가 없으면 빈 값 |
+| `slot=` | `yes`면 사용처의 자식을 받는다 (`<step …>…</step>`), `no`면 빈 태그로 쓴다 (`<marker …/>`) |
+| `from=` | 정의를 가진 테마 — 물려받았으면 부모의 이름 |
+| `file=` | 그 테마 디렉토리 기준의 정의 파일. 줄의 끝까지가 값이다 |
+
+정의에 `description`이 있으면 컴포넌트 줄 바로 아래에 **두 칸 들여쓴 줄**로 그 설명을 적는다 (위 예의
+`steps`처럼 설명이 없으면 그 줄이 없다). 들여쓴 줄은 바로 위 컴포넌트의 것이다.
+
+컴포넌트가 없는 테마(내장 테마 셋 포함)는 그 자리에 `this theme has no components` 한 줄을 적는다.
+부모를 찾지 못하는 등 `extends` 체인을 읽을 수 없으면 `components cannot be listed: …` 한 줄을 적고 README는
+그대로 낸다. 파싱에 실패한 정의 파일은 목록에 없다 — 그 진단은 빌드가 낸다.
 
 종료 코드는 성공 0, 실패 1이다. 실패한 설치는 홈을 바꾸지 않는다.
 

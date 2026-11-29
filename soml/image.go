@@ -78,7 +78,9 @@ var (
 	//
 	// `id`는 **연결선이 가리키는 이름**이다 (`<connector from>`) — 아키텍처 도식의 화살표는 아이콘을
 	// 잇는다. 도형의 `id`와 같은 표(슬라이드 안에서 유일)를 쓴다.
-	imageOwnAttrs = []string{"src", "id", "fit", "alt"}
+	//
+	// `bleed`는 도형과 같은 블리드다 (bleed.go) — 사진을 슬라이드 끝에 붙이는 것이 가장 흔한 쓰임이다.
+	imageOwnAttrs = []string{"src", "id", "fit", "alt", BleedAttr}
 	// imageAppearanceAttrs는 외관 채널이다.
 	//
 	// **`fill`은 열지 않는다** — 그림 뒤의
@@ -86,7 +88,13 @@ var (
 	// 색을 받아 놓고 한 타깃에서만 그리는 속성이 된다. 그림 뒤에 칠이 필요하면 그것은
 	// 도형의 일이다 (`<shape fill>` 위에 그림을 겹치는 것은 `<stack>`의 일이다).
 	// `stroke`/`cap`/`dash`도 line·arrow의 것이라 같은 이유로 닫혀 있다 (shape.go와 같다).
-	imageAppearanceAttrs = []string{"variant", "border", "radius", "shadow", "opacity", "rotate", "flip"}
+	//
+	// `tint`는 **그림의 색을 색 토큰 하나로 바꾼다** — 알파(모양)는 두고 색만 갈아 끼운다. 단색 로고 ·
+	// 아이콘이 밝은 테마와 어두운 테마(`<slide invert>` 포함)를 오가도 바탕 위에서 읽히게 하는 속성이고,
+	// 양 타깃에 테마 색 참조를 지닌 채 실을 자리가 있다: 웹은 그림의 알파를 `mask-image`로 쓰고 바탕을
+	// `var(--balpyo-color-*)`로 칠하며, PPTX는 `a:blip`의 `a:duotone`(두 색이 같은 schemeClr)이다.
+	// 값은 **토큰만** 받는다 — 리터럴 색은 테마를 따라가지 않으므로 이 속성이 있을 이유가 없다.
+	imageAppearanceAttrs = []string{"variant", "border", "radius", "shadow", "opacity", "rotate", "flip", "tint"}
 )
 
 // ImageAttrs는 `<image>`의 고유·외관·박스 속성이다 (자식 배치 속성은 제외 — 그것은

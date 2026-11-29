@@ -1,0 +1,5 @@
+{
+  "$comment": "brand-base는 minimal을 물려받아 구조 컴포넌트(components/*.slide)와 그 외관(components.json의 variant), 아이콘(assets/icons/)을 가진다. 컴포넌트는 기존 어휘로 펼쳐지므로 외관은 여느 도형 · 글자처럼 variant로 정한다.",
+  "name": "brand-base",
+  "extends": "minimal"
+}

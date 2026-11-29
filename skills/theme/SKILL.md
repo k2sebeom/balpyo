@@ -36,6 +36,7 @@ my-deck/
         ├── tokens.json        # partial, when inheriting
         ├── components.json    # partial
         ├── layouts/           # only the files being replaced
+        ├── components/        # optional — structural components: new tags decks can write (<step>, <timeline>)
         ├── assets/            # optional — background/logo (PNG/JPEG), pictures for theme: (PNG/JPEG/SVG)
         └── README.md          # for deck authors — what the theme is for, how to use its variants and assets
 ```
@@ -110,8 +111,10 @@ Every key, value grammar, and error: `references/package.md`. Shortest useful ve
   and deck authors (and the `deck` skill) read it before writing slides. It holds the **intent**
   that the other files can't: the voice of the theme, which decks it suits (and which it doesn't,
   with the theme to use instead), layout traits an author must know (e.g. "covers sit bottom
-  left"), what each variant is *for*, how to split the accents, and, for every picture under
-  `assets/`, its `theme:` path and what to use it for. Write uses, not values. When extending,
+  left"), what each variant is *for*, how to split the accents, for every picture under
+  `assets/` its `theme:` path and what to use it for, and — if the theme has `components/` —
+  a `## Components` section with each component's tag, parameters, what it is for and a short
+  usage sample. Write uses, not values. When extending,
   cover only what you changed and point at the parent. The file name is exactly `README.md`.
   The built-in themes' READMEs are the model (`balpyo theme info minimal`); `package.md` has an
   example.
@@ -134,11 +137,50 @@ Every key, value grammar, and error: `references/package.md`. Shortest useful ve
   slide uses that variant, and so is any out-of-range value (`rgb` with `#`, a `weight` past
   1000, an unknown `shadow` name). Unknown keys are errors in `theme.json`, `tokens.json` and
   `components.json` alike; any key starting with `$comment` (`$comment-accent`, …) is a
-  comment, anywhere. Text variants and defaults set size, weight, colour, `tracking`, and `case` — not
-  font or line height (those belong to roles). `tracking`/`case` are how kickers get tracked
+  comment, anywhere. Text variants and defaults set size, weight, colour, `tracking`, `case`, `font` (a
+  font token name of this theme — `mono` for a monospaced kicker, `heading` for a stat value) and
+  `lineHeight`; the element keeps its role, only those fields change. `tracking`/`case` are how kickers get tracked
   upper case (authors have no attribute for them); `text.mark.highlight` is the `<mark>` colour;
   `connector` holds the default line and end markers plus variants; shape fills may be
   `pattern(…)` hatches.
+- **`components/*.slide`** — optional **structural components**: one `<define>` per file gives
+  decks a new tag that expands, before measuring, into ordinary shapes, pictures and text. This
+  is how a theme ships a recurring diagram (a step row, a timeline) so decks write
+  `<step icon="check" label="Write">…</step>` instead of a hand-built `<row>`/`<shape>` recipe:
+
+  ```html
+  <define name="step" params="icon label note? tone?">  <!-- the tag; a trailing ? = optional -->
+    <col gap="sm" grow="1">                          <!-- exactly one root element -->
+      <stack w="84" h="84">                          <!-- <image> can't go inside <shape>: overlap them -->
+        <shape type="rounded-rect" variant="icon-tile" w="84" h="84"/>
+        <image src="theme:icons/{icon}.png" w="48" at="center" alt="{label}"/>
+      </stack>
+      <text variant="step-label" color="{tone}">{label}</text>  <!-- {name} substitutes into attributes and text -->
+      <text color="muted"><slot/></text>          <!-- at most one: where the use site's children go -->
+      <text role="caption">{note}</text>
+    </col>
+  </define>
+  ```
+
+  Placement attributes written at the use site (`grow`, `slot`, `enter`, `at`, …) go to the
+  root and win over its own, so a parameter may not be called `grow` or `slot`. An omitted
+  optional parameter becomes `""`, and an attribute that was nothing but that placeholder is
+  dropped (`color="{tone}"` without `tone` → the variant's colour; `tone` takes a colour token). **Colour only through tokens and variants** —
+  give each part a `variant` defined in this theme's `components.json`, never a `#RRGGBB`.
+  There are no conditionals: a variation such as labels alternating above and below is a
+  parameter inside a variant name (`variant="milestone-{side}"` with `milestone-above` and
+  `milestone-below` defined). A component never knows whether it is the first or last child, so
+  lines **between** items belong to the group, not the item: the group's root carries
+  `divider` (`<define name="metrics"><row gap="2xl" divider="2 solid muted"><slot/></row></define>`)
+  and the item component draws no edge line. A band or panel that must reach the slide edge
+  wherever the component is used takes `bleed` (`<shape … bleed="x"/>` — only its drawn box
+  grows to the stage edge; the layout around it is unchanged). A definition cannot use another component. With `extends`, a
+  child inherits the parent's components and a same-named `<define>` replaces the parent's
+  whole definition. **There is no fallback**: a deck using `<step>` fails on every theme that
+  does not define it — so names and parameters are public API. Give every `<define>` a
+  one-line `description="…"` (what it is for — `balpyo theme info` prints it under the
+  component, and installing the theme warns when it is missing), and document each component
+  in the README's `## Components` section. Full rules: `references/package.md`.
 - **`layouts/<name>.css`** — a **selector-less declaration list** for flow mode, and
   `<name>.slots.css` for slot mode. **Placement only**: colour and font declarations here are
   warnings and never reach the PPTX master. Each slot file must carry its own `display: grid`
@@ -155,11 +197,22 @@ Six rules nothing in the toolchain will catch for you:
 - **The `mono` token's `ea` must be a monospace CJK face** (`Noto Sans Mono CJK KR`). Pair a
   monospace Latin with a proportional CJK face and one Korean comment line is drawn 7.9%
   narrower in the browser than in PowerPoint.
-- **Every font you name must be installed where the deck is built.** The loader does not check
-  this, but every measuring build warns per missing family (`theme "corp" font "Malgun
-  Gothic" (heading.ea, body.ea) is missing from the measuring browser — …`) and `--strict` fails on it — the boxes
-  were measured with a substitute that PowerPoint will not use. Themes cannot bundle fonts.
-  Pick fonts the user actually has (and their CI), or tell them what to install.
+- **Every font you name must be shipped or installed where the deck is built.** A measuring
+  build warns per family it can neither find in a linked file nor on the machine (`theme "corp"
+  font "Malgun Gothic" (heading.ea, body.ea) is missing from the measuring browser — …`) and
+  `--strict` fails on it — the boxes were measured with a substitute. To ship a font, put the
+  `.ttf`/`.otf` files in the theme's `fonts/` and link them from the token:
+  `{ "name": "heading", "latin": "Acme Sans", …, "files": { "latin": ["fonts/AcmeSans-Regular.otf", "fonts/AcmeSans-Bold.otf"] } }`.
+  The family name is the token's `latin`/`ea` value; weight and style are read from each file
+  (one file per weight and style — don't write them). The web output inlines the files as
+  `@font-face` and the measurement uses them on every machine. Ship only fonts whose license
+  allows redistribution and embedding (a file whose OS/2 `fsType` restricts embedding is an
+  error); `.woff`/`.woff2`, collections (`.ttc`/`.otc`) and variable fonts are rejected — link
+  static `.ttf`/`.otf` instances. Files are inlined whole (no subsetting): a CJK weight adds
+  ~20 MB to `index.html`, so link only the weights the deck uses. PPTX still carries only the
+  name — PowerPoint needs the font installed. A deck can also drop files into its own
+  `fonts/` (matched by the family name inside the file, overriding the theme's) without
+  editing the theme.
 - **`clrScheme` slots are a convention, not a brightness.** A dark theme still puts `fg` in
   `dk1` and `bg` in `lt1`, or PowerPoint's theme-colour editor comes out inverted.
 - **On a dark background use `surface`, not `muted`, for fills and lines** (that is what
@@ -223,7 +276,7 @@ balpyo theme install github.com/acme/slide-themes@v1.2.0      # public GitHub on
 balpyo theme install ./slide-themes                           # a local directory — copied, not linked
 balpyo theme install github.com/acme/slide-themes acme-dark   # one theme + its same-repo extends parents
 balpyo theme list --project my-deck                           # built-in / installed / project, overlaps flagged
-balpyo theme info <name> --project my-deck                    # where the theme comes from + its README.md
+balpyo theme info <name> --project my-deck                    # where it comes from, its components, its README.md
 balpyo theme update [name...]                                 # re-fetch / re-copy from the recorded source
 balpyo theme remove <name...>
 ```

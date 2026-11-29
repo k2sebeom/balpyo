@@ -15,16 +15,18 @@ func TestThemeJSONErrorsNameTheFileAndPath(t *testing.T) {
 		file, pos, want     string
 	}{
 		{"components.json의 모르는 키", "",
-			"{\n  \"text\": {\n    \"variants\": [\n      {\"name\": \"stat\", \"lineHeight\": 1.1}\n    ]\n  }\n}",
-			"themes/corp/components.json", "4:24", `unknown key "lineHeight" at text.variants["stat"].lineHeight`},
+			"{\n  \"text\": {\n    \"variants\": [\n      {\"name\": \"stat\", \"leading\": 1.1}\n    ]\n  }\n}",
+			"themes/corp/components.json", "4:24", `unknown key "leading" at text.variants["stat"].leading`},
 		{"tokens.json의 모르는 키", "{\n  \"colour\": []\n}", "",
 			"themes/corp/tokens.json", "2:3", `unknown key "colour" at colour`},
-		{"이름 없는 원소는 순번", "", `{"text": {"componentDefaults": [{"tag": "h1"}, {"tag": "h2", "font": "body"}]}}`,
-			"themes/corp/components.json", "1:62", `unknown key "font" at text.componentDefaults[1].font`},
+		{"이름 없는 원소는 순번", "", `{"text": {"componentDefaults": [{"tag": "h1"}, {"tag": "h2", "italic": true}]}}`,
+			"themes/corp/components.json", "1:62", `unknown key "italic" at text.componentDefaults[1].italic`},
 		{"값의 타입", "", "{\n  \"shape\": {\"variants\": [{\"name\": \"card\", \"fill\": 3}]}\n}",
 			"themes/corp/components.json", "2:51", `shape.variants["card"].fill must be a string, not number`},
 		{"문법 오류", "", "{\n  \"text\": {,}\n}",
 			"themes/corp/components.json", "2:12", "invalid JSON"},
+		{"최상위가 객체가 아니다", "", "\n  [1]",
+			"themes/corp/components.json", "2:3", "the top-level value must be an object, not array"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

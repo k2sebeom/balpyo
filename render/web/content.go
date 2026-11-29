@@ -616,6 +616,9 @@ func contentCSS(feat features) string {
 	if feat.layout {
 		css += layoutCSS()
 	}
+	if feat.dividers {
+		css += dividerEngineCSS()
+	}
 	if feat.stack || feat.canvas {
 		// stack 규칙은 layoutCSS와 별도 절이다 — stack이나 canvas를 실제로 쓴 덱에만 나가
 		// 골든 불변을 지킨다 (stackCSS의 근거). 캔버스 스테이지가 stack과 같은 겹침 CSS를
@@ -627,6 +630,9 @@ func contentCSS(feat features) string {
 	}
 	if feat.images {
 		css += imageCSS()
+	}
+	if len(feat.tints) > 0 {
+		css += imageTintCSS(feat.tints)
 	}
 	if feat.connectors {
 		css += connectorCSS()
@@ -731,6 +737,8 @@ type features struct {
 	// `filter: drop-shadow(var(--balpyo-shadow-soft))`가 정의되지 않은 변수를 가리켜
 	// **그림자가 조용히 사라진다** (var()는 모르는 변수에 아무 소리도 내지 않는다).
 	images bool
+	// tints는 칠한 그림(`<image tint>`)이 가리키는 에셋의 마스크다 — 에셋 표 순서, 중복 없음 (imageTintCSS).
+	tints []tintMask
 	// chrome은 확정된 덱 크롬이 실린 슬라이드가 있는지다 (chromeCSS). 콘텐츠 어휘가 아니라
 	// 덱 수준의 사실이므로 순회가 아니라 슬라이드 루프에서 켠다 — canvas와 같은 자리다.
 	chrome bool
@@ -739,6 +747,8 @@ type features struct {
 	tables bool
 	// connectors는 `<connector>`가 있는지다 (connectorCSS) — 연결선을 안 쓴 덱의 산출물이 움직이지 않는다.
 	connectors bool
+	// dividers는 구분선(`divider`)을 쓴 컨테이너가 있는지다 (dividerEngineCSS).
+	dividers bool
 	// entrances는 등장(`enter`)이 실린 요소가 있는지다 — 테마의 박자 변수(--balpyo-motion-duration)를 낸다.
 	entrances bool
 	// inverse는 색 매핑을 뒤집은 장이 있는지다 (inverseCSS).
@@ -771,6 +781,7 @@ func (f features) shadowTokens() bool { return f.shapes || f.images }
 // CSS 절이 빠진 채로 요소가 나가고, 그 실패는 산출물을 열어 봐야 드러난다.
 func contentFeatures(deck *soml.Deck) features {
 	var feat features
+	tinted := map[string]bool{}
 	var walk func(nodes []soml.Node)
 	walk = func(nodes []soml.Node) {
 		for _, node := range nodes {
@@ -789,10 +800,16 @@ func contentFeatures(deck *soml.Deck) features {
 				if soml.FlowOf(elem.Name) == soml.FlowStack {
 					feat.stack = true
 				}
+				if c := elem.Container(); c != nil && c.Divider != nil {
+					feat.dividers = true
+				}
 			case soml.KindShape:
 				feat.shapes = true
 			case soml.KindImage:
 				feat.images = true
+				if style := elem.ImageStyle(); style != nil && style.Tint != nil {
+					tinted[style.Src] = true
+				}
 			case soml.KindTable:
 				feat.tables = true
 			case soml.KindConnector:
@@ -844,5 +861,11 @@ func contentFeatures(deck *soml.Deck) features {
 	// 말해 주지 못한다 (테마 토큰 표를 순서 있게 둔 것과 같은 근거).
 	sort.Strings(feat.layouts)
 	sort.Strings(feat.slotLayouts)
+	// 에셋 표 순서로 모은다 — 마스크 변수의 선언 순서가 실행마다 같아야 산출물이 결정적이다.
+	for i, asset := range deck.Assets {
+		if tinted[asset.Key] {
+			feat.tints = append(feat.tints, newTintMask(i, asset))
+		}
+	}
 	return feat
 }

@@ -96,6 +96,66 @@ func imageCases() []imageCase {
 		{"flip", "h", `flip="h"`, "--balpyo-image-flip: scaleX(-1)"},
 		{"flip", "v", `flip="v"`, "--balpyo-image-flip: scaleY(-1)"},
 		{"flip", "hv", `flip="hv"`, "--balpyo-image-flip: scale(-1, -1)"},
+
+		// tint — 그림의 알파가 마스크이고 바탕이 토큰 변수다 (반전된 장에서 변수가 바뀌면 따라간다).
+		{"tint", "토큰", `tint="fg"`, "background-color: var(--balpyo-color-fg)"},
+	}
+}
+
+// tint는 그림 자신의 알파를 `mask-image`로 쓰고 바탕을 토큰 색으로 칠한다. 마스크의 맞춤은 `fit`의 맞춤과
+// 같아야 한다: contain은 잰 박스가 곧 그림이라 `100% 100%`, cover는 박스를 덮고 넘치는 쪽이 잘리므로 `cover`다.
+func TestImageTintCompilesToMask(t *testing.T) {
+	for _, tc := range []struct{ name, decl, size string }{
+		{"contain", `tint="fg"`, "mask-size: 100% 100%"},
+		{"cover", `tint="accent1" fit="cover" w="200" h="200"`, "mask-size: cover"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			out := renderString(t, imageDeck(t, fmt.Sprintf("<image %s %s/>", wideSrc, tc.decl)))
+			img := openTagOf(t, out, "s0.0")
+			for _, want := range []string{imageTintClass, "mask-image: var(--balpyo-image-mask-1)", tc.size} {
+				if !strings.Contains(img, want) {
+					t.Errorf("칠한 그림에 %q가 없다: %s", want, img)
+				}
+			}
+			// 마스크는 파일 경로가 아니라 data URI 변수다 — 디스크에서 연 덱은 파일을 가리키는 CSS 마스크를 막는다.
+			// 고정 선언은 엔진 CSS에 있다 — 그림 자신의 픽셀은 내용 상자 밖으로 밀려 보이지 않는다.
+			for _, want := range []string{`--balpyo-image-mask-1: url("data:image/png;base64,iVBOR`, ".balpyo-image-tint {", "object-position: -100000px -100000px", "mask-repeat: no-repeat", "mask-origin: content-box"} {
+				if !strings.Contains(out, want) {
+					t.Errorf("엔진 CSS에 %q가 없다", want)
+				}
+			}
+		})
+	}
+	// 칠하지 않은 그림은 마스크를 갖지 않는다.
+	out := renderString(t, imageDeck(t, fmt.Sprintf("<image %s/>", wideSrc)))
+	if img := openTagOf(t, out, "s0.0"); strings.Contains(img, "mask") || strings.Contains(img, imageTintClass) {
+		t.Errorf("칠하지 않은 그림에 마스크가 있다: %s", img)
+	}
+	if strings.Contains(out, ".balpyo-image-tint {") {
+		t.Error("칠한 그림이 없는 덱에 tint 엔진 CSS가 나왔다")
+	}
+}
+
+// 마스크는 요소 전체(테두리 · 필터)를 자르므로, 칠한 그림의 테두리는 테두리 고리를 마스크 층으로 더해 남기고
+// 그림자는 박스로 옮긴다 — 박스의 drop-shadow는 칠해진 실루엣을 따라간다 (PPTX의 그림 그림자와 같은 모양).
+func TestImageTintKeepsBorderAndShadow(t *testing.T) {
+	out := renderString(t, imageDeck(t, fmt.Sprintf(`<image %s tint="fg" border="2 solid accent1" shadow="soft"/>`, wideSrc)))
+	img := openTagOf(t, out, "s0.0")
+	for _, want := range []string{
+		"border-color: var(--balpyo-color-accent1)",
+		"mask-image: var(--balpyo-image-mask-1), linear-gradient(#000 0 0), linear-gradient(#000 0 0)",
+		"mask-origin: content-box, border-box, padding-box",
+		"mask-composite: add, subtract, add",
+	} {
+		if !strings.Contains(img, want) {
+			t.Errorf("칠한 그림에 %q가 없다: %s", want, img)
+		}
+	}
+	if strings.Contains(img, "drop-shadow") {
+		t.Errorf("그림자가 마스크에 잘리는 그림에 남았다: %s", img)
+	}
+	if box := imageBoxOf(t, out, "s0.0"); !strings.Contains(box, "filter: drop-shadow(var(--balpyo-shadow-soft))") {
+		t.Errorf("박스에 그림자가 없다: %s", box)
 	}
 }
 

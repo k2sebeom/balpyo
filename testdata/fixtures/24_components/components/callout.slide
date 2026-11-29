@@ -1,0 +1,5 @@
+<!-- 프로젝트 컴포넌트 — 이 덱 한 벌만의 강조 상자. 테마와 무관하게 어휘다. tone은 생략할 수 있고,
+     생략하면 fill 속성이 빠져 도형의 기본 채움이 된다. -->
+<define name="callout" params="tone?" description="A highlighted box around the text written inside; tone sets its fill">
+  <shape type="rounded-rect" fill="{tone}" pad="md"><text><slot/></text></shape>
+</define>

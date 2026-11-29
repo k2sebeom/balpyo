@@ -61,6 +61,7 @@ my-talk/
 │   ├── 010_architecture.slide
 │   └── 900_end.slide
 ├── assets/                  # 이미지
+├── components/              # (선택) 이 덱만의 구조 컴포넌트 (<define>)
 ├── themes/                  # (선택) 자기 테마. 내장 테마를 쓰면 불필요
 └── dist/                    # 산출물
 ```
@@ -92,12 +93,13 @@ my-talk/
 
 `slidesDir`(기본 `slides`)은 슬라이드를 모으는 디렉토리를 바꾼다. 프로젝트 루트 기준의 상대
 경로여야 하고, 절대 경로나 `../`로 프로젝트 밖을 가리키면
-`slidesDir: "../shared/slides" must be a relative path inside the project`로 멈춘다.
+`balpyo.json: slidesDir: "../shared/slides" must be a relative path inside the project`로 멈춘다.
 
 `lang`은 덱 언어이고 기본은 `en`이다. 값은 BCP 47 언어 태그(`ko`·`ko-KR`·`en-US`·`ja`…)여야
 한다 — 웹의 `<html lang>`이 되어 언어별 줄바꿈 규칙을 고르므로(한국어는
 [어절에서 접는다](reference/soml/text.md)), `korean` 같은 이름은 빌드가
-`lang: not a BCP 47 language tag: "korean"`으로 멈춘다. 대소문자·밑줄·세 글자 코드는 정규형으로
+`balpyo.json: lang: not a BCP 47 language tag: "korean" (for example "en", "ko", "ja")`로
+멈춘다. 대소문자·밑줄·세 글자 코드는 정규형으로
 읽는다 (`ko_KR` → `ko-KR`, `kor` → `ko`).
 
 `footer`·`pageNumber`는 [덱 크롬](reference/theme.md#덱-크롬-chrome)을 켠다 — 둘 다 기본은
@@ -187,6 +189,7 @@ PPTX 텍스트 박스는 `normAutofit`을 켜서 PowerPoint가 줄을 다르게 
 | 레이아웃 (배치) | `<row>`, `<col>`, `<grid>`, `<stack>`, `<spacer>` |
 | 컴포넌트 | `<text>`, `<shape>`, `<image>`, `<table>`, `<chart>` |
 | 텍스트 (HTML 서브셋) | `h1`~`h3`, `p`, `ul`/`ol`/`li`, `blockquote`, `pre`, `code`, `strong`, `em`, `a`, `br`, `span` |
+| 구조 컴포넌트 | 테마나 프로젝트가 `<define>`으로 정의한 태그 (`<step>`, `<timeline>` …) — [구조 컴포넌트](reference/soml/component.md) |
 
 !!! important "닫힌 어휘"
     미지의 태그와 속성은 무시되지 않고 `line:col`을 가진 **진단**이 된다. 오타를 조용한 시각

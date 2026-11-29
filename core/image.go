@@ -158,6 +158,12 @@ func (r *resolver) imageAttrs(elem *soml.Element, style *soml.ImageStyle) imageP
 			if flip, ok := r.flip(attr); ok {
 				patch.flip = &flip
 			}
+		case "tint":
+			if r.hasValue(attr) {
+				if tint, ok := r.imageTint(attr.Name, attr.Value, attr.ValueSpan); ok {
+					patch.tint = &tint
+				}
+			}
 		default:
 			// 박스 속성(`pad`·크기·`ratio`)은 컨테이너·도형과 공유하는 헬퍼가 해석하고, 자식
 			// 배치 속성과 슬롯 배정은 resolveLayout·resolveSlot이 이미 지났다. 그 셋도 아니면
@@ -165,7 +171,7 @@ func (r *resolver) imageAttrs(elem *soml.Element, style *soml.ImageStyle) imageP
 			// `slot`을 따로 적는 근거는 도형 판과 같다 (shapeAttrs의 주석).
 			if r.boxAttr(&style.Box, attr) ||
 				containsName(soml.ChildPlacementAttrs(), attr.Name) ||
-				attr.Name == soml.SlotAttr || attr.Name == soml.EnterAttr {
+				attr.Name == soml.SlotAttr || attr.Name == soml.EnterAttr || attr.Name == soml.BleedAttr {
 				continue
 			}
 			r.catalogGap(elem, attr)
@@ -426,3 +432,37 @@ func imageFitList() string {
 }
 
 func imageExtList() string { return strings.Join(soml.ImageExts(), ", ") }
+
+// imageTint는 `tint`를 해석한다 — 값은 **색 토큰 이름 하나**다 (soml.ImageStyle.Tint).
+//
+// 리터럴(`#000000`)을 막는 것이 결정이다: 이 속성이 있는 이유는 테마를 바꾸거나 장을 뒤집었을 때 그림의 색이
+// 따라가는 것이고, 리터럴은 어느 테마에서나 같은 색이라 그림 파일의 색을 그대로 둔 것과 다르지 않다 —
+// 받아 두면 저자는 어두운 테마에서 로고가 사라지는 원래의 실패를 다시 만난다. 색 함수(`shade(fg, 20%)`)와
+// 그라디언트도 닫는다: PPTX의 재색칠(`a:duotone`)은 단색 두 개를 받는 자리라 그라디언트를 담지 못하고, 변형
+// 색은 연다고 해서 저자가 얻는 것이 아직 없다 (단색 로고는 토큰 색 그대로 읽힌다). 진단은 토큰 목록을 함께
+// 싣는다 — 고칠 값이 그 안에 있다.
+//
+// 값 문법을 (이름, 값, 구간)으로 받는 이유는 테마 파일의 variant도 같은 함수를 지나기 때문이다 (themeTint).
+func (r *resolver) imageTint(name, raw string, span soml.Span) (soml.Color, bool) {
+	names := strings.Join(r.theme.ColorNames(), ", ")
+	switch {
+	case raw == "":
+		// 슬라이드의 빈 값은 hasValue가 먼저 막는다 — 여기 오는 것은 테마 파일의 빈 문자열이다.
+		r.errorf(span, "%s is empty — write a color token (available tokens: %s)", name, names)
+		return soml.Color{}, false
+	case strings.HasPrefix(raw, "#"):
+		r.errorf(span, "%s takes a color token, not a literal (%q) — a literal color does not follow the theme or an inverted slide, which is the point of tinting (available tokens: %s)",
+			name, raw, names)
+		return soml.Color{}, false
+	case strings.ContainsAny(raw, "( "):
+		r.errorf(span, "%s takes a single color token (%q) — a tinted picture is painted in one solid color, so color functions and gradients have nothing to map to (available tokens: %s)",
+			name, raw, names)
+		return soml.Color{}, false
+	}
+	if _, known := r.theme.Color(raw); !known {
+		r.errorf(span, "%s: color token %q is not in the theme%s (available tokens: %s)",
+			name, raw, didYouMean(raw, names), names)
+		return soml.Color{}, false
+	}
+	return soml.TokenColor(raw), true
+}

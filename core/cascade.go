@@ -195,6 +195,7 @@ type imagePatch struct {
 	opacity *float64
 	rotate  *float64
 	flip    *soml.Flip
+	tint    *soml.Color
 }
 
 // mergeImage는 patch가 정한 필드만 style에 얹는다 — mergeText·mergeShape와 **같은 계약**이다.
@@ -224,5 +225,8 @@ func mergeImage(style *soml.ImageStyle, patch imagePatch) {
 	}
 	if patch.flip != nil {
 		style.Flip = *patch.flip
+	}
+	if patch.tint != nil {
+		style.Tint = ptr(*patch.tint)
 	}
 }

@@ -104,9 +104,15 @@ func writeContainer(b *strings.Builder, deck *soml.Deck, slide *soml.Slide, elem
 	if err != nil {
 		return fmt.Errorf("%s:%s <%s>: %w", slide.Source, elem.Span, elem.Name, err)
 	}
+	id := ElementID(slide.Index, path)
 	fmt.Fprintf(b, "<div class=%q %s=%q %s=%q%s%s>\n",
-		class, IDAttr, ElementID(slide.Index, path), ElAttr, elem.Name, enterAttr(elem), styleAttr(decls))
+		class, IDAttr, id, ElAttr, elem.Name, enterAttr(elem), styleAttr(decls))
 	for i, child := range elem.Children {
+		if elem.HasDividerBefore(i) {
+			if err := writeDivider(b, deck, container, DividerID(id, i)); err != nil {
+				return fmt.Errorf("%s:%s <%s> divider: %w", slide.Source, elem.Span, elem.Name, err)
+			}
+		}
 		if err := writeNode(b, deck, slide, child, ChildPath(path, i)); err != nil {
 			return err
 		}
@@ -141,7 +147,11 @@ func writeSpacer(b *strings.Builder, slide *soml.Slide, elem *soml.Element, path
 // 속성이 없는 요소의 산출물이 무관한 변경 때문에 달라진다.
 func containerCSS(container soml.ContainerLayout) ([]string, error) {
 	var decls []string
-	if container.Gap != nil {
+	if container.Divider != nil {
+		// 구분선이 있으면 자식 사이 간격은 선 박스의 바깥 여백이 낸다 (dividerMargin) — 컨테이너의 gap까지
+		// 남기면 선 양옆에 간격이 하나씩 붙어 자식 사이가 두 배가 된다.
+		decls = append(decls, "gap: 0")
+	} else if container.Gap != nil {
 		decls = append(decls, "gap: "+lengthValue(*container.Gap))
 	}
 	if container.Align != "" {

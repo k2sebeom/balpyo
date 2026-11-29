@@ -85,11 +85,13 @@ note.
 | `code` | the `mono` font at the surrounding size |
 | `a href="…"` | underlined, `accent1`, a real hyperlink in both targets (`href` required). `#<slide id>`, `#/<slide id>` or `#/<number>` links inside the deck — a PPTX slide jump; a target not in the deck (skipped slides aren't) is a warning |
 | `span color weight size` | recolour, `weight="bold"`/`"normal"` (no numbers), or a **smaller or equal** size (`<span size="28">` inside 56px text — a bigger span is an error) |
-| `mark` | highlighter in the theme's highlight colour (no attributes; a theme without one makes `<mark>` an error) |
+| `mark` | highlighter in the theme's highlight colour (a theme without one makes `<mark>` an error) |
+| `mark variant="…"` | a theme-named highlight: fill **and** text colour, e.g. a word boxed in colour inside a sentence (`<mark variant="callout">`, defined by every built-in theme: `accent1` fill, `bg` text). The box flows with the line when the sentence wraps. No padding or rounded corners (a PPTX run highlight has none) — put `&#160;` at both ends inside the mark for breathing room. No colour attributes: new variants belong in the theme's `text.mark.variants` |
 | `br` | a line break within the paragraph — `<br/>` |
 
 ```html
 <h1 size="44">EC2 gives you <mark>resizable compute</mark> in minutes.</h1>
+<h1 size="64"><mark variant="callout">&#160;Critical&#160;</mark> uptime for critical infrastructure</h1>
 <text role="title" size="56">750<span size="28">+</span></text>
 <p>Read the <a href="https://example.com/guide">guide</a> or run <code>balpyo check</code>.</p>
 ```
@@ -146,6 +148,14 @@ coordinates.
 - Vertical position has two names: `justify`/`align` on containers, `anchor` on text and
   shapes. `<col anchor>` and `<shape justify>` are errors.
 - `cols`/`rows` exist on `grid` only. A grid child spans tracks with `span="2"`.
+- `divider="2 solid muted"` (same grammar as `border`; color is a token) on `row`/`col` draws one
+  line **between** neighbouring children — none before the first or after the last — centred in
+  the `gap` and spanning the container's cross axis. Use it instead of giving every item its own
+  edge line (which also lands before the first item): `<row gap="2xl" divider="2 solid muted">`
+  around two metrics gives exactly one vertical line between them, and a component like
+  `<metrics>` can carry it so the item components never know about lines. Not on `grid`/`stack`;
+  an error with `wrap`, a percentage `gap`, or `order` on a child. The PPTX line is one editable
+  straight-line shape at the same measured spot.
 - `<spacer/>` is `flex: 1` — it eats leftover space. `grow="2"` takes twice the share; a fixed
   gap is `<spacer grow="0" basis="120"/>`.
 - Space tokens stay theme references on the web; numbers are frozen. In the PPTX all spacing is
@@ -288,6 +298,14 @@ more), then `pad` applies inside that — so a labelled diamond needs room.
 - **Look** — nothing by default; `variant="framed"` adds a frame. `radius` works on any image;
   `opacity` fades picture, border and shadow together. Images have no `fill` — put a `<shape>`
   behind it in a `<stack>`.
+- **`tint`** — paints a single-colour picture (a black or white logo, an icon) in one colour
+  token, keeping its shape from the transparency: `<image src="assets/logo.png" tint="fg"/>`.
+  It follows the theme and `<slide invert>`, so one logo reads on light and dark slides — no
+  `white/` and `black/` copies. Token names only (`#hex`, `shade(…)` and gradients are errors).
+  The picture needs transparency: a JPEG or a PNG without alpha becomes a solid rectangle (a
+  warning). Every pixel takes the colour, so a multi-colour picture turns into a silhouette.
+  PowerPoint shows it recoloured; OnlyOffice ignores picture recolouring and shows the original.
+  A theme can carry it in an image variant (`variant="logo"`).
 - **`alt`** — `alt=""` (or omitted) means decorative; a valueless `alt` is an error.
 - An image is void, so a caption is a sibling `<text>`. It cannot sit directly in a `<shape>`
   (use `<shape><col><image/></col></shape>`).
@@ -300,6 +318,38 @@ needs `width`/`height` in px or unitless (one of them plus a `viewBox` is enough
 `@import`); in-document `#id` references and PNG/JPEG `data:` URIs are fine. `contain` never
 enlarges, so to draw an icon bigger give `w`/`h` with `fit="cover"`. The PPTX carries the vector
 plus a PNG fallback at 2× intrinsic size.
+
+## `bleed` — reaching the slide edge
+
+Content sits inside the 64px stage margin. To make a shape or picture **reach the slide edge**
+while everything else keeps its place, add `bleed` with the edges to extend: `x` (left and
+right), `y` (top and bottom), or any of `left` `right` `top` `bottom`, space-separated.
+
+```html
+<!-- a band behind step tiles, edge to edge — works wherever the stack sits -->
+<stack w="fill">
+  <shape type="rect" fill="accent1" border="none" w="fill" h="72" at="center" bleed="x"/>
+  <row gap="lg" justify="center">…tiles…</row>
+</stack>
+
+<!-- text in the margins, photo glued to the top, right and bottom edges -->
+<row gap="xl" h="fill">
+  <col gap="md" basis="480" justify="center"><h2>Title</h2><p>Body</p></col>
+  <col grow="1"><image src="assets/photo.jpg" w="fill" h="fill" bleed="y right" alt="Team"/></col>
+</row>
+```
+
+- Only the **drawn** box grows: siblings, `--check-layout` (no off-stage or overlap warning) and
+  connectors all use the box the flow gave it. Lay the element out as if it stayed in the
+  margins, then say which edges it should reach.
+- It works at any depth — inside nested columns, a `<stack>`, or a component definition — so a
+  component's band reaches the edge in every layout.
+- Text inside a bleeding shape stays where the shape's flow box is (inside the margins).
+- A bleeding picture always fills its grown box by cropping (`cover`); `fit="contain"` with
+  `bleed` is an error. `rotate` with `bleed` is an error.
+- Bleeding down passes **under** the footer and page number, which are drawn on top — mind the
+  contrast, or bleed only `top right`.
+- Even an HTML-only build measures the deck in the browser when it uses `bleed`.
 
 ## `<table>`
 

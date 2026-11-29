@@ -41,6 +41,42 @@ func advance(pos Pos, s string) Pos {
 type Span struct {
 	Start Pos
 	End   Pos
+	// Origin은 컴포넌트를 펼쳐 생긴 노드의 구간에서 **이 좌표가 어느 파일의 것이고 함께 말할 자리가
+	// 어디인지**다 (Expand가 채운다). 파서가 만든 구간은 nil이다 — 좌표는 그 문서의 파일 것이다.
+	//
+	// 출처를 요소가 아니라 구간에 싣는 이유: 값 층의 진단은 요소가 아니라 구간(속성 값 · 태그 이름)을
+	// 받아 만들어지고(Errorf), 배치 진단도 같은 함수를 지난다. 구간이 자기 파일을 알면 진단을 만드는
+	// 모든 자리가 고치지 않고도 정의 파일과 사용처를 함께 말한다.
+	Origin *Origin
+}
+
+// Origin은 펼친 노드의 구간이 어디서 왔는지다.
+//
+// 두 모양이 있다. 정의 몸체에서 복사된 구간은 File이 정의 파일이고 Via가 사용처 태그 이름이다.
+// 사용처 인자 값 하나로 치환된 속성 값은 File이 사용처의 파일 · 구간이 그 인자 값이고(Param이
+// 인자 이름) Via가 정의 안에서 그 `{name}`이 놓인 자리다 — 고칠 값은 사용처에 있다.
+type Origin struct {
+	// File은 이 구간의 좌표가 속한 파일이다.
+	File string
+	// Component는 펼친 컴포넌트의 이름이다.
+	Component string
+	// Param은 사용처 인자 값에서 온 구간일 때 그 인자 이름이다 (정의 몸체의 구간은 빈 값).
+	Param string
+	// ViaFile · Via는 진단이 함께 말할 다른 자리다 — 몸체 구간이면 사용처, 인자 값이면 정의 안의 자리.
+	ViaFile string
+	Via     Span
+}
+
+// note는 진단 문구 끝에 붙는 다른 자리다.
+func (o *Origin) note() string {
+	at := o.ViaFile + ":" + o.Via.Start.String()
+	if o.Via.Origin != nil {
+		at += o.Via.Origin.note()
+	}
+	if o.Param != "" {
+		return fmt.Sprintf(" (argument %s of <%s>, substituted at %s)", o.Param, o.Component, at)
+	}
+	return fmt.Sprintf(" (in <%s> used at %s)", o.Component, at)
 }
 
 // SpanOf는 두 지점으로 Span을 만든다.
@@ -75,5 +111,5 @@ func (s Span) Slice(text string, start, end int) Span {
 		return s
 	}
 	startPos := advance(s.Start, text[:start])
-	return Span{Start: startPos, End: advance(startPos, text[start:end])}
+	return Span{Start: startPos, End: advance(startPos, text[start:end]), Origin: s.Origin}
 }

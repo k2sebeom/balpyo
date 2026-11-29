@@ -249,3 +249,19 @@ func TestRenderMarkPaintsItsOwnBackground(t *testing.T) {
 		t.Errorf("<mark> 안의 런이 형광펜을 다시 칠한다: %s", strong)
 	}
 }
+
+// 이름 붙은 형광펜은 <mark> 자신의 배경과 글자색이 된다 — 둘 다 토큰 변수로 남는다.
+func TestRenderMarkVariantPaintsFillAndColor(t *testing.T) {
+	out := renderString(t, subsetDeck(t, `<p>Emphasis <mark variant="callout">callout</mark></p>`))
+	start := strings.Index(out, "<mark ")
+	if start < 0 {
+		t.Fatalf("<mark>가 산출물에 없다:\n%s", stageOf(t, out))
+	}
+	open := out[start:]
+	open = open[:strings.Index(open, ">")+1]
+	for _, want := range []string{"background-color: var(--balpyo-color-accent1)", "color: var(--balpyo-color-bg)"} {
+		if !strings.Contains(open, want) {
+			t.Errorf("<mark>의 style에 %q가 없다: %s", want, open)
+		}
+	}
+}

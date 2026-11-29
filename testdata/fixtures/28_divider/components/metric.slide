@@ -1,0 +1,7 @@
+<!-- 수치 하나 — 큰 숫자와 그 아래 설명. 선은 없다 (<metrics>가 긋는다). -->
+<define name="metric" params="value" description="One big number and the caption written inside">
+  <col gap="xs">
+    <text role="title" color="accent1">{value}</text>
+    <text role="caption" color="muted"><slot/></text>
+  </col>
+</define>

@@ -1,0 +1,39 @@
+# slide 1 steps
+textbox "h2 s0.0"
+  ¶ start | "How a deck ships"{heading 27pt b fg}
+textbox "p s0.1.0.0"
+  ¶ start | "Three steps."{body 18pt fg}
+shape:rect "shape s0.1.1.0.0" fill=accent1 line=none
+shape:roundRect "shape s0.1.1.0.1.0" fill=surface line=muted
+  ¶ center | "Write"{body 18pt fg}
+shape:roundRect "shape s0.1.1.0.1.1" fill=surface line=muted
+  ¶ center | "Measure"{body 18pt fg}
+shape:roundRect "shape s0.1.1.0.1.2" fill=surface line=muted
+  ¶ center | "Bake"{body 18pt fg}
+textbox "chrome footer"
+  ¶ start | "Bleed fixture"{body 13.5pt muted}
+textbox "chrome pageNumber"
+  ¶ end | "1"{field body 13.5pt muted}
+# slide 2 photo
+textbox "h2 s1.0.0.0"
+  ¶ start | "Photo to the edge"{heading 27pt b fg}
+textbox "p s1.0.0.1"
+  ¶ start | "The text stays inside the content margins while the photo meets the stage edge."{body 18pt fg}
+pic "image s1.0.1.0" alt="Photo"
+textbox "chrome footer"
+  ¶ start | "Bleed fixture"{body 13.5pt muted}
+textbox "chrome pageNumber"
+  ¶ end | "2"{field body 13.5pt muted}
+# slide 3 panel
+textbox "h2 s2.0.0.0"
+  ¶ start | "Customer story"{heading 27pt b fg}
+textbox "p s2.0.0.1"
+  ¶ start | "A panel in the right column reaches the top and right edges."{body 18pt fg}
+shape:rect "shape s2.0.1" fill=surface line=muted
+  ¶ start | "Acme Corp"{heading 27pt b fg}
+  ¶ start | "Moved every deck to SOML."{body 18pt fg}
+shape:rect "shape s2.1" fill=accent2 line=none
+textbox "chrome footer"
+  ¶ start | "Bleed fixture"{body 13.5pt muted}
+textbox "chrome pageNumber"
+  ¶ end | "3"{field body 13.5pt muted}

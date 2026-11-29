@@ -1,0 +1,11 @@
+# slide 1 fonts-title
+textbox "text s0.0" ph=ctrTitle/0
+  ¶ start | "PRESS START"{heading 36pt fg}
+textbox "text s0.1" ph=subTitle/1
+  ¶ start | "테마가 실은 글꼴로 잰다"{body 18pt muted}
+# slide 2 fonts-content
+textbox "h2 s1.0" ph=title/0
+  ¶ start | "LEVEL 1 — 시작"{heading 24pt fg}
+textbox "ul s1.1" ph=body/1
+  ¶ start ul | "The theme links a font file to a token name"{body 18pt fg}
+  ¶ start ul | "웹과 측정이 같은 파일로 그린다"{body 18pt fg}

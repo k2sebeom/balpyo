@@ -65,6 +65,8 @@ func ResolveAssets(deck *soml.Deck, fsys fs.FS) soml.Diagnostics {
 			}
 		}
 	}
+	// 글꼴은 슬라이드와 무관하다 — 테마의 토큰이 부르는 이름마다 이을 파일을 고른다 (font_link.go).
+	pass.linkFonts()
 	return pass.diags
 }
 
@@ -102,6 +104,74 @@ func (p *assetPass) errorf(span soml.Span, format string, args ...any) {
 	p.diags = append(p.diags, soml.Errorf(p.file, span, format, args...))
 }
 
+func (p *assetPass) warnf(span soml.Span, format string, args ...any) {
+	p.diags = append(p.diags, soml.Warningf(p.file, span, format, args...))
+}
+
+// tintAlpha는 칠하는 그림(`tint`)에 알파가 있는지 본다 — 없으면 경고다.
+//
+// `tint`는 그림의 알파를 모양으로 쓰고 보이는 픽셀을 전부 토큰 색으로 칠한다 (웹 `mask-image`, PPTX
+// `a:duotone`). 알파가 없는 그림(JPEG, 색 유형이 RGB · 회색이고 tRNS가 없는 PNG)은 모든 픽셀이 보이므로
+// 그림 전체가 토큰 색의 사각형이 된다. 에러가 아닌 이유: 두 타깃이 같은 사각형을 그려 산출물은 정의되어
+// 있고, 덱이 빌드되지 않을 이유가 아니다 — 그래도 저자가 바란 그림일 리 없으므로 알린다 (`--strict`는 막는다).
+// 판정은 헤더뿐이다: 알파 채널이 있지만 모든 픽셀이 불투명한 PNG는 통과한다 (픽셀을 디코드하지 않는다).
+// SVG는 언제나 투명한 바탕 위에 그려지므로 판정하지 않는다.
+func (p *assetPass) tintAlpha(elem *soml.Element, style *soml.ImageStyle) {
+	if style.Tint == nil {
+		return
+	}
+	asset, ok := p.deck.Assets.Get(style.Src)
+	if !ok {
+		// 읽기에 실패한 그림은 이미 진단되었다.
+		return
+	}
+	switch asset.Format {
+	case soml.FormatSVG:
+		return
+	case soml.FormatPNG:
+		if pngHasAlpha(asset.Bytes) {
+			return
+		}
+	}
+	span := elem.NameSpan
+	if attr, ok := elem.Attr("tint"); ok {
+		span = attr.ValueSpan
+	} else if attr, ok := elem.Attr("src"); ok {
+		// variant가 칠한 그림은 tint 속성이 없다 — 그림 파일이 고칠 자리다.
+		span = attr.ValueSpan
+	}
+	p.warnf(span, "%s has no alpha channel, so tint paints the whole picture as a solid %q rectangle — tint keeps the picture's shape from its transparency; export it as a PNG with a transparent background, or an SVG",
+		asset.Key, style.Tint.Token)
+}
+
+// pngHasAlpha는 PNG에 알파가 있는지다 — IHDR의 색 유형(4 회색+알파, 6 RGBA)이거나 IDAT 앞의 tRNS 청크다.
+// 바이트가 PNG 청크 구조를 따르지 않으면 false다 (그런 파일은 이미 헤더 판정에서 걸렸다).
+func pngHasAlpha(data []byte) bool {
+	const sig = 8
+	if len(data) < sig+8+13 || string(data[sig+4:sig+8]) != "IHDR" {
+		return false
+	}
+	switch data[sig+8+9] {
+	case 4, 6:
+		return true
+	}
+	for i := sig; i+8 <= len(data); {
+		n := int(data[i])<<24 | int(data[i+1])<<16 | int(data[i+2])<<8 | int(data[i+3])
+		kind := string(data[i+4 : i+8])
+		switch kind {
+		case "tRNS":
+			return true
+		case "IDAT", "IEND":
+			return false
+		}
+		if n < 0 || n > len(data) {
+			return false
+		}
+		i += 12 + n
+	}
+	return false
+}
+
 // node는 콘텐츠 트리를 훑어 그림을 찾는다. 종류로 갈라지는 이유는 카탈로그가 한 곳이라는
 // 계약이다 (soml.KindOf) — 이름 비교를 층마다 들면 태그가 하나 늘 때 어느 층이 빠졌는지 사람이
 // 세어야 한다.
@@ -134,6 +204,8 @@ func (p *assetPass) image(elem *soml.Element) {
 		// 자리가 없으므로 조용히 넘긴다 (렌더러의 "그릴 것이 없다" 가드가 마지막 그물이다).
 		return
 	}
+	// 칠하는 그림의 알파 판정은 표에 실린 뒤에 본다 — 같은 파일이 이미 실렸어도(두 번째 사용) 칠한 자리마다 본다.
+	defer p.tintAlpha(elem, style)
 	if srcScheme(attr.Value) == themeSrcScheme {
 		// 테마의 그림은 값 층이 이미 읽고 판정했다 (themeImageSrc) — 배경 · 로고와 같은 길로 옮긴다.
 		p.theme(style.Src)

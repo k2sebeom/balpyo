@@ -88,12 +88,14 @@ Components
       tokens single token names only. This is checked even for variants no slide uses.
 - [ ] A component default names a `tag` **or** a `layout` + `slot` (a real slot of that
       layout), never both and never neither.
-- [ ] Text variants and defaults carry only `size` `weight` `color` `tracking` `case` (no
-      `font`, `lineHeight`, `align`).
+- [ ] Text variants and defaults carry only `size` `weight` `color` `tracking` `case` `font`
+      `lineHeight` (no `align`); every `font` is a font token name of this theme and every
+      `lineHeight` is > 0.
 - [ ] `shape.default` has only `fill` `border` `radius`; `image.default` is `{}`; image variants
-      have no `fill`.
+      have no `fill`, and an image variant's `tint` is a single colour token name.
 - [ ] Every `tracking` is within −0.1 … 0.5 and every `case` is `upper` or `none`.
-- [ ] `text.mark.highlight` is one colour, not a gradient.
+- [ ] `text.mark.highlight` and every `text.mark.variants[].highlight` are one colour, not a gradient;
+      mark variants have only `name` `highlight` `color` (no `pad`).
 - [ ] `connector` lines use the border grammar with a token colour (no gradient, no `none`);
       `start`/`end` are `none`, `arrow`, or `dot`.
 - [ ] `pattern(…)` appears only in shape fills (`shape.default` / shape variants).
@@ -103,7 +105,14 @@ Components
       `keyword` `name` `attr` `string` `number` `comment` `punct`, none repeated, each colour a
       token name.
 
+- [ ] Every `components/*.slide` parses: one `<define name params>` root, exactly one body
+      element (no `<note>`, `<connector>` or other component inside), at most one `<slot/>`,
+      no `{name}` that is not a declared parameter, no parameter named like a placement
+      attribute, no name defined twice in the theme.
+
 Warnings (which `--strict` promotes to errors)
+
+- [ ] No declared component parameter goes unused in its definition.
 
 - [ ] No non-placement property in `layouts/*.css` (including `text-align`) — colour and font
       there never reach the PPTX.
@@ -164,8 +173,8 @@ Warnings (which `--strict` promotes to errors)
       both (about 3.9:1 is the ceiling). Aim for ≥ 3:1 on `fg` — enough for headings, numbers,
       bars and lines — and tell deck authors in the README to keep small accent text off
       inverted slides.
-- [ ] Variants that put `bg` text on an accent fill (`badge`, `card-header`, table header) have
-      ≥ 4.5:1 there too.
+- [ ] Variants that put `bg` text on an accent fill (`badge`, `card-header`, table header, a
+      `callout` mark variant) have ≥ 4.5:1 there too.
 - [ ] The `mark` highlight is **one colour**, so it cannot suit light and dark text equally. Pick
       it for the theme's normal text (≥ 4.5:1 between `fg` and the highlight); if it fails under
       the inverted slide's light text, say so in the README.
@@ -175,6 +184,16 @@ Warnings (which `--strict` promotes to errors)
       `muted`, and name/attr/string/number take four accents that sit apart on the wheel.
 - [ ] Card radii are not much larger than the built-ins' (text is inset by the radius, so card
       grids written for other themes would overflow).
+
+- [ ] Components colour their parts through `variant`s defined in this theme (no `#RRGGBB` in a
+      definition), and every variant a definition names — including spliced ones such as
+      `milestone-{side}` for every value of `side` — exists. A missing one is only a warning on
+      the decks that use it.
+- [ ] Every `<define>` has a one-line `description` (what it is for), and every component is
+      in the README's `## Components` section with its parameters, purpose and a usage sample —
+      `balpyo theme info <name>` shows the list with the descriptions. A renamed component or parameter breaks every deck using it
+      (there is no fallback), and a child theme replacing a parent's component keeps its
+      parameters.
 
 ## Final pass — look at it
 

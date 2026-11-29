@@ -306,6 +306,11 @@ func (p *painter) background(b *box) {
 	rx, ry := p.radius(b)
 	shape := roundRectPath(b.ax, b.ay, b.w, b.h, rx, ry)
 	color := p.currentColor(b)
+	if tintedImage(b) {
+		// 칠한 그림의 바탕은 그림의 알파 안에만 보인다 — replaced가 그림 모양으로 칠한다.
+		p.borders(b, rx, ry, color)
+		return
+	}
 	if bg, ok := parseColor(b.st.get("background-color"), color); ok && bg.a > 0 && b.st.get("background-clip") != "text" {
 		p.cv.fill(shape, solidPaint(bg))
 	}
@@ -553,18 +558,29 @@ func (p *painter) borders(b *box, rx, ry float64, current rgba) {
 		p.cv.stroke(path, solidPaint(t.color), ss)
 		return
 	}
-	if t.w > 0 {
-		p.cv.fill(rectPath(x, y, w, t.w), solidPaint(t.color))
+	// 변마다 다른 테두리 — 실선은 띠를 칠하고, 파선 · 점선은 띠의 중심선을 대시로 긋는다 (구분선 박스는 한
+	// 변만 파선이다).
+	edge := func(sd side, band rect, x1, y1, x2, y2 float64) {
+		if sd.w <= 0 {
+			return
+		}
+		if sd.style != "dashed" && sd.style != "dotted" {
+			p.cv.fill(rectPath(band.x, band.y, band.w, band.h), solidPaint(sd.color))
+			return
+		}
+		ss := strokeStyle{width: sd.w, join: "miter", dash: []float64{sd.w * 3, sd.w * 3}}
+		if sd.style == "dotted" {
+			ss.dash = []float64{sd.w, sd.w}
+		}
+		var line path
+		line.moveTo(x1, y1)
+		line.lineTo(x2, y2)
+		p.cv.stroke(line, solidPaint(sd.color), ss)
 	}
-	if bt.w > 0 {
-		p.cv.fill(rectPath(x, y+h-bt.w, w, bt.w), solidPaint(bt.color))
-	}
-	if l.w > 0 {
-		p.cv.fill(rectPath(x, y, l.w, h), solidPaint(l.color))
-	}
-	if r.w > 0 {
-		p.cv.fill(rectPath(x+w-r.w, y, r.w, h), solidPaint(r.color))
-	}
+	edge(t, rect{x, y, w, t.w}, x, y+t.w/2, x+w, y+t.w/2)
+	edge(bt, rect{x, y + h - bt.w, w, bt.w}, x, y+h-bt.w/2, x+w, y+h-bt.w/2)
+	edge(l, rect{x, y, l.w, h}, x+l.w/2, y, x+l.w/2, y+h)
+	edge(r, rect{x + w - r.w, y, r.w, h}, x+w-r.w/2, y, x+w-r.w/2, y+h)
 }
 
 // ── 대체 요소 ──
@@ -588,9 +604,47 @@ func (p *painter) replaced(b *box) {
 		}
 		rx, ry := p.radius(b)
 		clip := roundRectPath(r.x, r.y, r.w, r.h, rx, ry)
-		p.e.drawImageClipped(p.cv, img, r, clip, fit, 1)
+		if tintedImage(b) {
+			p.tintedImage(b, img, r, clip)
+		} else {
+			p.e.drawImageClipped(p.cv, img, r, clip, fit, 1)
+		}
 		p.borders(b, rx, ry, p.currentColor(b))
 	}
+}
+
+// tintedImage는 그림이 자기 알파를 마스크로 쓰는지다 (`<image tint>` — 웹 산출물의 `mask-image`).
+//
+// CSS 마스크 일반을 구현하지 않는다: 웹 산출물이 마스크를 쓰는 자리는 칠한 그림 하나이고, 그 마스크는 언제나
+// 그림 자신이다 (마스크 변수가 그 바이트의 data URI다). 그래서 마스크 값을 읽지 않고 `src`의 그림으로 칠한다.
+func tintedImage(b *box) bool {
+	v := b.st.get("mask-image")
+	return b.replaced == "img" && v != "" && v != "none"
+}
+
+// tintedImage는 그림의 알파 모양을 바탕색으로 칠한다 — 그림을 레이어에 그리고 색만 바탕색으로 바꾼다.
+// 맞춤은 마스크 크기를 따른다 (`cover`면 덮고 자른다, 아니면 상자에 맞춘다 — 웹 산출물이 contain의 상자를 그림
+// 크기로 만들어 두므로 늘림이 곧 맞춤이다).
+func (p *painter) tintedImage(b *box, img *decodedImage, r rect, clip path) {
+	bg, ok := parseColor(b.st.get("background-color"), p.currentColor(b))
+	if !ok || bg.a <= 0 {
+		return
+	}
+	fit := "fill"
+	if strings.HasPrefix(strings.TrimSpace(b.st.get("mask-size")), "cover") {
+		fit = "cover"
+	}
+	l := p.cv.layer()
+	p.e.drawImageClipped(l, img, r, clip, fit, 1)
+	pix := l.img.Pix
+	for i := 0; i+3 < len(pix); i += 4 {
+		a := float64(pix[i+3]) / 255 * bg.a
+		pix[i] = uint8(math.Round(bg.r * a * 255))
+		pix[i+1] = uint8(math.Round(bg.g * a * 255))
+		pix[i+2] = uint8(math.Round(bg.b * a * 255))
+		pix[i+3] = uint8(math.Round(a * 255))
+	}
+	p.cv.composite(l, 1)
 }
 
 // drawImageRect는 그림을 사각형에 object-fit으로 놓는다.

@@ -185,7 +185,7 @@ func TestMergeShapeAndImageApplyOnlySetFields(t *testing.T) {
 		t.Errorf("빈 패치가 그림 외관을 바꿨다: %s → %s", show(imageBase), show(image))
 	}
 	mergeImage(&image, imagePatch{border: ptr(soml.NoBorder()), radius: ptr(soml.PxRadius(9)),
-		shadow: soft, opacity: ptr(0.5), rotate: ptr(45.0), flip: ptr(soml.FlipBoth)})
+		shadow: soft, opacity: ptr(0.5), rotate: ptr(45.0), flip: ptr(soml.FlipBoth), tint: ptr(soml.TokenColor("fg"))})
 	assertFull(t, image, "Src", "ID", "Fit", "Alt", "Box")
 	if image.Src != imageBase.Src || image.Fit != imageBase.Fit || image.Alt != imageBase.Alt ||
 		!reflect.DeepEqual(image.Box, imageBase.Box) {

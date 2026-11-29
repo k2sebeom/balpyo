@@ -158,6 +158,7 @@ func (r *Renderer) Render(deck *soml.Deck) (render.Files, error) {
 	feat := contentFeatures(deck)
 	b.WriteString(baseCSS(stage, feat))
 	b.WriteString(themeCSS(deck.Theme, feat))
+	b.WriteString(fontFaceCSS(deck.Theme.FontFaces))
 	b.WriteString("</style>\n")
 	b.WriteString("</head>\n")
 	b.WriteString("<body>\n")

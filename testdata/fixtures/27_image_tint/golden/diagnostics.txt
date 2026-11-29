@@ -1,0 +1,1 @@
+slides/003_no_alpha.slide:6:47: warning: assets/badge.png has no alpha channel, so tint paints the whole picture as a solid "fg" rectangle — tint keeps the picture's shape from its transparency; export it as a PNG with a transparent background, or an SVG

@@ -221,6 +221,13 @@ func WebLayout(deck *soml.Deck, g *geom.Geometry) ([]LayoutSlide, error) {
 			switch kind {
 			case soml.KindLayoutContainer:
 				for i, child := range elem.Children {
+					if elem.HasDividerBefore(i) {
+						n, err := webDivider(slide, elem, web.DividerID(id, i), g, enter)
+						if err != nil {
+							return err
+						}
+						s.Nodes = append(s.Nodes, n)
+					}
 					if err := walk(child, web.ChildPath(p, i), enter); err != nil {
 						return err
 					}
@@ -235,7 +242,8 @@ func WebLayout(deck *soml.Deck, g *geom.Geometry) ([]LayoutSlide, error) {
 				return fmt.Errorf("%s: %s <%s> has no measured box", slide.Source, id, elem.Name)
 			}
 			n := LayoutNode{Name: elem.Name + " " + id, Ph: webPlaceholder(slide, elem)}
-			rect := box.Rect
+			// 객체의 rect는 **그리는 상자**다 — 블리드가 있으면 잰 배치 상자를 스테이지 끝까지 늘린 것이다.
+			rect := geom.DrawnRect(deck.Stage, elem, box.Rect)
 			switch kind {
 			case soml.KindBlock:
 				style := elem.TextStyle()
@@ -283,10 +291,17 @@ func WebLayout(deck *soml.Deck, g *geom.Geometry) ([]LayoutSlide, error) {
 				n.Kind = "pic"
 				if style := elem.ImageStyle(); style != nil {
 					n.Alt = style.Alt
-					// SVG 그림은 PPTX에서 svgBlip 확장을 함께 가져야 한다 — 대체 PNG만 남으면 벡터가 사라진다.
-					if asset, ok := deck.Assets.Get(style.Src); ok && asset.Format == soml.FormatSVG {
-						n.Extra = "svg"
+					// 칠한 그림은 그 색 토큰으로 칠해져야 한다 (PPTX는 duotone의 두 색).
+					var extra []string
+					if style.Tint != nil {
+						extra = append(extra, "tint="+webColor(*style.Tint))
 					}
+					// SVG 그림은 PPTX에서 svgBlip 확장을 함께 가져야 한다 — 대체 PNG만 남으면 벡터가 사라진다.
+					// 칠한 SVG는 예외다: 재색칠이 모든 소비자에게 보장되는 대체 PNG만 가리킨다.
+					if asset, ok := deck.Assets.Get(style.Src); ok && asset.Format == soml.FormatSVG && style.Tint == nil {
+						extra = append(extra, "svg")
+					}
+					n.Extra = strings.Join(extra, " ")
 				}
 			case soml.KindTable:
 				n.Kind = "table"
@@ -469,6 +484,31 @@ func webConnectors(slide *soml.Slide, g *geom.Geometry, theme soml.Theme) ([]Lay
 		}
 	}
 	return append(nodes, labels...), nil
+}
+
+// webDivider는 컨테이너 구분선 하나의 기대 노드다 — 잰 선 박스(웹에서 테두리 한 변이 선인 빈 박스)의
+// 가운데를 지나는 끝이 붙지 않은 직선이다. 렌더러의 DividerLine을 부르지 않고 따로 계산한다: `<row>`는 세로
+// 중심선(폭 0), `<col>`은 가로 중심선(높이 0).
+func webDivider(slide *soml.Slide, container *soml.Element, id string, g *geom.Geometry, enter *soml.Entrance) (LayoutNode, error) {
+	box, ok := g.Box(id)
+	if !ok {
+		return LayoutNode{}, fmt.Errorf("%s: %s divider has no measured box", slide.Source, id)
+	}
+	layout := container.Container()
+	line := layout.Divider
+	r := box.Rect
+	frame := geom.Rect{X: r.X + r.W/2, Y: r.Y, H: r.H}
+	if layout.Flow == soml.FlowColumn {
+		frame = geom.Rect{X: r.X, Y: r.Y + r.H/2, W: r.W}
+	}
+	n := LayoutNode{Kind: "connector:line", Name: "divider " + id, Line: webColor(line.Color)}
+	n.X, n.Y, n.W, n.H = rectEMU(frame)
+	dash := map[soml.BorderStyle]string{soml.BorderSolid: "solid", soml.BorderDashed: "dash", soml.BorderDotted: "dot"}[line.Style]
+	n.Extra = fmt.Sprintf("rot=0 adj=50000 from=- to=- dash=%s ends=none/none w=%d", dash, int64(math.Round(line.Width*9525)))
+	if enter != nil {
+		n.Extra += fmt.Sprintf(" enter=%s@%d+%d", enter.Effect, enter.Delay, enter.Duration)
+	}
+	return n, nil
 }
 
 // rectEMU는 잰 rect의 EMU다 — 렌더러의 pptx.Offset/Extent를 부르지 않고 **따로** 계산한다
@@ -881,6 +921,7 @@ type xObject struct {
 		xFills
 		Ln *struct {
 			xFills
+			W        string `xml:"w,attr"`
 			PrstDash struct {
 				Val string `xml:"val,attr"`
 			} `xml:"prstDash"`
@@ -899,6 +940,8 @@ type xObject struct {
 		Blip struct {
 			Embed   string    `xml:"http://schemas.openxmlformats.org/officeDocument/2006/relationships embed,attr"`
 			SvgBlip *struct{} `xml:"extLst>ext>svgBlip"`
+			// Duotone은 재색칠이다 — 두 색이 같으면 그림 전체가 그 색이다 (`tint`).
+			Duotone *xDuotone `xml:"duotone"`
 		} `xml:"blip"`
 	} `xml:"blipFill"`
 	Graphic struct {
@@ -1109,9 +1152,14 @@ func pptxNode(obj xObject, theme soml.Theme, links map[string]string, names map[
 	case "pic":
 		nv = obj.NvPicPr
 		n.Kind = "pic"
-		if obj.BlipFill.Blip.SvgBlip != nil {
-			n.Extra = "svg"
+		var extra []string
+		if d := obj.BlipFill.Blip.Duotone; d != nil {
+			extra = append(extra, "tint="+pptxDuotone(d, theme))
 		}
+		if obj.BlipFill.Blip.SvgBlip != nil {
+			extra = append(extra, "svg")
+		}
+		n.Extra = strings.Join(extra, " ")
 	case "graphicFrame":
 		nv = obj.NvGraphicFramePr
 		xfrm = obj.Xfrm
@@ -1186,6 +1234,10 @@ func pptxNode(obj xObject, theme soml.Theme, links map[string]string, names map[
 			}
 			n.Ph = ph.Type + "/" + idx
 		}
+	}
+	if obj.XMLName.Local == "cxnSp" && obj.SpPr.Ln != nil && strings.HasPrefix(n.Name, "divider ") {
+		// 구분선의 굵기는 확정 외관이다 — 연결선의 트리 표기는 그대로 두고 구분선에만 싣는다.
+		n.Extra += " w=" + obj.SpPr.Ln.W
 	}
 	n.X, n.Y = xfrm.Off.X, xfrm.Off.Y
 	n.W, n.H = xfrm.Ext.Cx, xfrm.Ext.Cy
@@ -1309,6 +1361,21 @@ func pptxHighlight(c *xColor, theme soml.Theme) string {
 		return ""
 	}
 	return pptxSolid(c, theme)
+}
+
+// xDuotone은 `a:duotone`의 두 색이다 (색 요소의 종류별로 모은다).
+type xDuotone struct {
+	SchemeClr []xColorVal `xml:"schemeClr"`
+	SrgbClr   []xColorVal `xml:"srgbClr"`
+}
+
+// pptxDuotone은 duotone을 한 색으로 되돌린다 — 두 색이 같은 테마 색 참조일 때만 그 토큰이고, 그 밖(두 색이
+// 다르다 · 리터럴이 섞였다)은 토큰으로 읽히지 않는 표기라 웹 쪽 값과 같아질 수 없다.
+func pptxDuotone(d *xDuotone, theme soml.Theme) string {
+	if len(d.SrgbClr) != 0 || len(d.SchemeClr) != 2 || d.SchemeClr[0] != d.SchemeClr[1] {
+		return fmt.Sprintf("?(scheme=%v srgb=%v)", d.SchemeClr, d.SrgbClr)
+	}
+	return pptxSolid(&xColor{SchemeClr: &d.SchemeClr[0]}, theme)
 }
 
 // pptxSolid는 색 요소 하나를 토큰 이름(`schemeClr` → 테마 표의 Ref)이나 `#RRGGBB`로 되돌린다.

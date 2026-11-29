@@ -262,6 +262,7 @@ func mergeRawTheme(parent, child rawTheme) rawTheme {
 		layouts:     mergeCSSFiles(parent.layouts, child.layouts),
 		slotLayouts: mergeCSSFiles(parent.slotLayouts, child.slotLayouts),
 		assets:      mergeAssetFiles(parent.assets, child.assets),
+		fonts:       mergeAssetFiles(parent.fonts, child.fonts),
 	}
 }
 
@@ -367,11 +368,7 @@ func mergeComponentsFile(parent, child componentsFile) componentsFile {
 		func(d textComponentDefaultFile) string { return d.key() })
 	out.Text.Variants = mergeNamed(parent.Text.Variants, child.Text.Variants,
 		func(v textVariantFile) string { return v.Name })
-	// 형광펜은 싱글톤 절이다 — 자식이 정하면 자식의 것, 아니면 부모의 것.
-	out.Text.Mark = parent.Text.Mark
-	if child.Text.Mark != nil {
-		out.Text.Mark = child.Text.Mark
-	}
+	out.Text.Mark = mergeMarkFile(parent.Text.Mark, child.Text.Mark)
 
 	out.Shape.Comment = firstNonEmpty(child.Shape.Comment, parent.Shape.Comment)
 	out.Shape.Default = shapeStyleFile{
@@ -435,4 +432,22 @@ func firstNonEmpty(child, parent string) string {
 		return child
 	}
 	return parent
+}
+
+// mergeMarkFile은 형광펜 절을 병합한다. 절 자체는 이름이 없는 싱글톤이라 highlight는 필드 단위로
+// 갈리고, 그 안의 variant는 이름 붙은 한 벌이라 이름 단위로 갈린다 — 자식이 variant 하나를 더하려고
+// 부모의 기본 형광펜을 다시 적을 이유가 없어야 한다.
+func mergeMarkFile(parent, child *textMarkFile) *textMarkFile {
+	if parent == nil {
+		return child
+	}
+	if child == nil {
+		return parent
+	}
+	return &textMarkFile{
+		Comment:   firstNonEmpty(child.Comment, parent.Comment),
+		Highlight: firstNonEmpty(child.Highlight, parent.Highlight),
+		Variants: mergeNamed(parent.Variants, child.Variants,
+			func(v markVariantFile) string { return v.Name }),
+	}
 }

@@ -205,16 +205,83 @@ slides/006_variant.slide:6:16: warning: variant "hero" is not in the theme — c
 - **대문자는 표시 속성이다.** 두 산출물의 글자 데이터는 저자가 쓴 대소문자 그대로이고, 대문자는
   웹의 `text-transform`과 PPTX의 `cap="all"`이 보여 준다. 그래서 PowerPoint에서 글을 고치면 원문
   대소문자로 편집되고, `case`가 없는 테마로 갈면 대문자가 사라진다.
-같은 `text` 절의 `mark`는 [`<mark>`](soml/text-subset.md)의 형광펜이다 — 색 하나(토큰 · 변형,
-그라디언트는 에러다: PPTX `a:highlight`가 색 하나만 담는다):
-
-```json
-"text": { "mark": { "highlight": "tint(accent4, 75%)" }, "roles": [ … ] }
-```
-
 - 범위 밖의 자간과 모르는 대소문자는 테마 로드 에러다:
   `text variant "kicker" tracking 0.8 is out of range — tracking is a multiple of the font size (em) between -0.1 and 0.5` ·
   `text variant "kicker" case "lower" is unknown (available values: upper, none)`.
+
+### 글꼴과 줄높이 — 역할을 바꾸지 않고 서체를 바꾼다
+
+역할이 정하는 글꼴(`font`)과 줄높이(`lineHeight`)는 `components.json`의 **variant와 컴포넌트 기본값**(태그
+기본값 · 슬롯 기본값)도 정할 수 있다. 역할은 그대로다 — 고정폭 키커는 여전히 자기 역할의 크기 · 굵기
+규칙 위에 있고, 테마가 정하지 않은 필드는 아래 단의 값이 남는다. 저자 속성은 없다.
+
+| 필드 | 값 | 뜻 |
+|---|---|---|
+| `font` | 이 테마의 폰트 토큰 이름 (`heading` · `body` · `mono` · 테마가 더한 이름) | 서체 — 패밀리 문자열이 아니라 토큰 이름이다 |
+| `lineHeight` | 0보다 큰 수 (글자 크기의 배수) | 줄높이 — 역할의 줄높이를 덮는다 |
+
+```json
+"componentDefaults": [
+  { "layout": "stat", "slot": "value", "font": "heading", "size": 96, "weight": 700, "color": "accent1", "lineHeight": 1.0 }
+],
+"variants": [
+  { "name": "kicker", "font": "mono", "size": 18, "weight": 700, "color": "accent1", "tracking": 0.1, "case": "upper" },
+  { "name": "dense",  "lineHeight": 1.1 }
+]
+```
+
+- **글꼴은 참조로 남는다.** 웹은 그 토큰의 CSS 변수(`var(--balpyo-font-mono)`)를 받고, PPTX는 역할의
+  글꼴과 같은 길을 지난다 — `major`/`minor` 자리가 있는 토큰은 테마 글꼴 참조(`+mj-lt` · `+mn-lt`),
+  자리가 없는 토큰(`mono`)은 그 토큰의 `latin` · `ea` typeface다. 어느 쪽이든 편집 가능한 글자다.
+- **줄높이도 역할과 같다.** 웹은 `line-height` 배수, PPTX는 크기 × 배수의 절대 줄간격(`a:spcPts`)이다.
+- 우선순위는 위 캐스케이드 그대로다: 역할 < 태그 기본값 < 슬롯 기본값 < variant. 인라인 글꼴 · 줄높이
+  속성은 없으므로 variant가 가장 높은 단이다.
+- 없는 폰트 이름과 0 이하의 줄높이는 테마 로드 에러다 (그 variant를 쓴 슬라이드가 없어도):
+  `text variant "kicker" font "display" is not a font token of this theme (this theme: heading, body, mono)` ·
+  `text variant "tight" lineHeight 0 must be greater than 0 — lineHeight is a multiple of the font size`.
+
+### 형광펜과 mark variant
+
+같은 `text` 절의 `mark`는 [`<mark>`](soml/text-subset.md)의 형광펜이다. `highlight`는 기본 형광펜 색 하나(토큰 ·
+변형, 그라디언트는 에러다: PPTX `a:highlight`가 색 하나만 담는다)이고, `variants`는 **이름 붙은 형광펜**이다 —
+원고는 `<mark variant="callout">`으로 고른다.
+
+| 필드 | 값 | 뜻 |
+|---|---|---|
+| `name` | 이름 | `<mark variant="…">`가 고르는 이름 |
+| `highlight` | 단색 토큰 참조 (변형 포함) | 면 색 — 정하지 않으면 `text.mark.highlight` |
+| `color` | 토큰 참조 | 면 위의 글자색 — 정하지 않으면 감싼 텍스트의 색 |
+
+```json
+"text": {
+  "mark": {
+    "highlight": "tint(accent4, 75%)",
+    "variants": [
+      { "name": "callout",  "highlight": "accent1", "color": "bg" },
+      { "name": "critical", "highlight": "accent5", "color": "bg" }
+    ]
+  },
+  "roles": [ … ]
+}
+```
+
+```xml
+<h1>Emphasis <mark variant="callout">callout</mark></h1>
+```
+
+- **면과 글자색은 런의 성질이다.** 웹은 `<mark>` 자신의 `background-color` · `color`, PPTX는 런마다
+  `a:highlight` · `a:solidFill`이고 둘 다 토큰 참조(`var(--balpyo-color-accent1)` / `a:schemeClr`)로 남는다 —
+  테마를 바꾸면 색이 따라 바뀐다. 안의 런(`<strong>` …)은 같은 면 · 글자색을 물려받고, 문장이 두 줄로
+  접히면 면도 글자와 함께 흐른다.
+- **여백 · 둥근 모서리는 없다.** PPTX 런 형광펜은 글자 칸 그대로의 사각형이라, 그 값은 웹에서만 보인다.
+  한 벌에 `pad` 같은 키를 적으면 모르는 키 에러다. 면을 낱말에서 띄우려면 원고가 면 안 양 끝에 `&#160;`을
+  적는다 — 글자이므로 두 타깃 모두 면 안에 그린다.
+- 내장 테마 셋(minimal · editorial · ink)은 `callout`(면 `accent1`, 글자 `bg`)을 정한다.
+- 모르는 이름은 다른 `variant`처럼 **경고 + 기본 형광펜으로 계속**이다 (형광펜 variant 표를 나열한다):
+  `variant "calout" is not in the theme (did you mean "callout"?) — continuing with the default appearance (variants in this theme: callout, critical)`.
+- 틀린 색은 테마 로드 에러이고 `components.json` 안의 자리를 가리킨다:
+  `text.mark variant "c" highlight "gradient(accent1 accent2)" cannot be a gradient — a highlight is one color (PPTX a:highlight holds a single color)` ·
+  `text.mark variant "c" highlight: color token "acent1" is not in the theme — did you mean "accent1"?`.
 
 ## 토큰 색은 참조로 남는다 — 제품의 핵심 계약
 
@@ -401,7 +468,7 @@ PowerPoint에서 확인한다**.
 
 ### 이미지 외관
 
-[`<image>`](soml/image.md)의 외관 7종이다. **값 문법은 도형과 같은 함수가 해석하고 갈라지는 것은
+[`<image>`](soml/image.md)의 외관 8종이다. **값 문법은 도형과 같은 함수가 해석하고 갈라지는 것은
 값을 싣는 자리뿐이다** — 도형은 SVG 프로퍼티(`stroke`·`rx`)에, 그림은 CSS
 (`border-*`·`border-radius`)에 건다. 그림에는 `fill`이 없다 (아래).
 
@@ -419,7 +486,12 @@ PowerPoint에서 확인한다**.
 | `opacity` | 0~1 실수 | `opacity` | **`a:blip/a:alphaModFix@amt`** + 선·그림자 색의 `a:alpha` |
 | `rotate` | 각도 | 박스가 아니라 `<img>`의 `transform: rotate(…)` | `a:xfrm@rot` = 각도 × 60000 |
 | `flip` | `h` `v` `hv` | 같은 `transform`의 `scale(…)` | `a:xfrm@flipH`/`@flipV` |
+| `tint` | 색 토큰 (리터럴 · 함수 불가) | `background-color: var(--balpyo-color-<토큰>)` + 그림 자신의 `mask-image` | `a:blip/a:duotone` — 두 색이 같은 `a:schemeClr` |
 
+- **`tint`는 그림의 알파를 모양으로 남기고 보이는 픽셀을 전부 토큰 색으로 칠한다.** 색이 토큰
+  참조로 남으므로 테마를 바꾸거나 장을 뒤집으면(`<slide invert>`) 따라간다 — 단색 로고 · 아이콘이 밝은
+  바탕과 어두운 바탕을 오가도 읽히게 하는 속성이다. 자세한 규칙(알파 없는 그림의 경고, 칠한 SVG가 PPTX에서
+  대체 PNG를 쓰는 이유)은 [`<image>`](soml/image.md)의 `tint` 절이 소유한다.
 - **`alt`의 규칙은 그림만의 것이 아니다.** 빈 값이 여기서만 허용되는 이유와 도형·표에서 이름이
   붙는 자리는 아래 접근성 절이 소유한다.
 - **`opacity`가 그림에서는 `alphaModFix`다.** 도형에서 그 효과를 버린 근거는 그것이 도형 안
@@ -458,7 +530,7 @@ PowerPoint에서 확인한다**.
 | `code` | mono 폰트 (크기는 부모) | `font-family: var(--balpyo-font-mono)` | `a:latin`/`a:ea` 리터럴 typeface (mono는 fontScheme 슬롯이 없다) |
 | `a` | 밑줄 + `accent1` 색 + 링크 | `text-decoration: underline; color: var(--balpyo-color-accent1)` + `<a href>` | `a:rPr@u="sng"` + `schemeClr accent1` + `a:hlinkClick r:id` + 슬라이드 rels의 External 관계 (`#…` 덱 안 링크는 `action="ppaction://hlinksldjump"` + 대상 슬라이드로 가는 내부 관계) |
 | `span` | 자기 `color`/`weight`/`size`만 (`size`는 감싼 텍스트 이하) | 해당 선언 | 해당 rPr 속성/채움 |
-| `mark` | 형광펜 = 테마의 `text.mark.highlight` (안의 런도 물려받는다) | `<mark>` 자신의 `background-color` (안의 런은 다시 칠하지 않는다 — 알파 있는 색이 겹친다) | 런마다 `a:rPr/a:highlight` + `schemeClr` (+ 변형) |
+| `mark` | 형광펜 = 테마의 `text.mark.highlight`, `variant`면 그 한 벌의 면 · 글자색 (안의 런도 물려받는다) | `<mark>` 자신의 `background-color` (+ `color`) (안의 런은 다시 칠하지 않는다 — 알파 있는 색이 겹친다) | 런마다 `a:rPr/a:highlight` + `schemeClr` (+ 변형), 글자색은 `a:solidFill` |
 | `br` | 없음 (void) | `<br>` | `a:br` — 문단을 쪼개지 않는다 |
 
 링크 색은 전용 토큰이 아니라 `accent1`이다 — 런의 `schemeClr` 참조와 테마

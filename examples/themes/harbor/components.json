@@ -1,5 +1,5 @@
 {
-  "$comment": "harbor의 컴포넌트 외관. 제목은 굵고(800) 본문은 24px · 줄높이 1.5다 — 본문 크기와 줄높이는 테마를 갈아도 덱이 넘치지 않게 내장 테마와 같은 값을 쓴다. variant 이름(kicker · lead · card … · framed)도 내장 테마와 같은 어휘다: 덱이 쓰는 variant가 이 테마에 없으면 경고가 난다.",
+  "$comment": "harbor의 컴포넌트 외관. 제목은 굵고(800) 본문은 24px · 줄높이 1.5다 — 본문 크기와 줄높이는 테마를 갈아도 덱이 넘치지 않게 내장 테마와 같은 값을 쓴다. variant 이름(kicker · lead · card … · framed)도 내장 테마와 같은 어휘다: 덱이 쓰는 variant가 이 테마에 없으면 경고가 난다. step-* · year-tag · marker · rail은 이 테마의 구조 컴포넌트(components/*.slide)가 쓰는 부품의 외관이다 — 정의는 짜임만 갖고 색 · 크기는 여기서 정한다.",
 
   "text": {
     "roles": [
@@ -19,7 +19,10 @@
     "mark": { "highlight": "tint(accent4, 75%)" },
     "variants": [
       { "name": "kicker", "size": 18, "weight": 800, "color": "accent5", "tracking": 0.1, "case": "upper" },
-      { "name": "lead",   "size": 30, "color": "muted" }
+      { "name": "lead",   "size": 30, "color": "muted" },
+      { "name": "step-number", "size": 24, "weight": 800, "color": "bg" },
+      { "name": "step-label",  "size": 28, "weight": 800, "color": "accent1" },
+      { "name": "year-tag",    "size": 18, "weight": 800, "color": "accent5", "tracking": 0.1 }
     ]
   },
 
@@ -31,7 +34,10 @@
       { "name": "card-body",     "fill": "surface" },
       { "name": "card-backdrop", "fill": "none", "border": "3 solid accent1", "radius": "md" },
       { "name": "stat-card",     "fill": "surface", "radius": "md", "shadow": "soft" },
-      { "name": "badge",         "fill": "surface", "border": "2 solid accent5", "radius": "lg" }
+      { "name": "badge",         "fill": "surface", "border": "2 solid accent5", "radius": "lg" },
+      { "name": "step-badge",    "fill": "accent1", "border": "none" },
+      { "name": "marker",        "fill": "accent5", "border": "none" },
+      { "name": "rail",          "fill": "fg", "border": "none", "radius": "sm" }
     ]
   },
 

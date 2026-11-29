@@ -40,7 +40,7 @@ func wantImageStyle(delta soml.ImageStyle) soml.ImageStyle {
 		flip = &delta.Flip
 	}
 	mergeImage(&style, imagePatch{border: delta.Border, radius: delta.Radius, shadow: delta.Shadow,
-		opacity: delta.Opacity, rotate: delta.Rotate, flip: flip})
+		opacity: delta.Opacity, rotate: delta.Rotate, flip: flip, tint: delta.Tint})
 	style.Src, style.ID, style.Alt, style.Box = delta.Src, delta.ID, delta.Alt, delta.Box
 	if delta.Fit != "" {
 		style.Fit = delta.Fit
@@ -87,6 +87,8 @@ func TestResolveImageStyle(t *testing.T) {
 			soml.ImageStyle{Src: "assets/wide.png", Rotate: ptr(-15.0)}},
 		{"flip", "flip", src + ` flip="h"`,
 			soml.ImageStyle{Src: "assets/wide.png", Flip: soml.FlipH}},
+		{"tint 토큰", "tint", src + ` tint="fg"`,
+			soml.ImageStyle{Src: "assets/wide.png", Tint: ptr(soml.TokenColor("fg"))}},
 
 		{"pad", "pad", src + ` pad="md"`,
 			soml.ImageStyle{Src: "assets/wide.png", Box: soml.Box{Pad: &soml.Pad{
@@ -106,6 +108,9 @@ func TestResolveImageStyle(t *testing.T) {
 			soml.ImageStyle{Src: "assets/wide.png", Box: soml.Box{MaxHeight: ptr(soml.Px(240))}}},
 		{"ratio", "ratio", src + ` ratio="16:9"`,
 			soml.ImageStyle{Src: "assets/wide.png", Box: soml.Box{Ratio: &soml.Ratio{W: 16, H: 9}}}},
+		// 블리드 방향은 외관 밖이다 (Appearance.Bleed — TestResolveBleed가 값을 본다). 외관에 남기는 것은 fit 하나다:
+		// 블리드한 그림은 늘린 상자를 채운다.
+		{"bleed", "bleed", src + ` bleed="right"`, soml.ImageStyle{Src: "assets/wide.png", Fit: soml.FitCover}},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -177,6 +182,15 @@ func TestResolveImageDiagnostics(t *testing.T) {
 		{name: "fit none", attrs: src + `fit="none"`, needle: "none", contains: []string{"object-fit", "cover, contain"}},
 		{name: "fit scale-down", attrs: src + `fit="scale-down"`, needle: "scale-down", contains: []string{"object-fit", "cover, contain"}},
 		{name: "fit 어휘 밖", attrs: src + `fit="crop"`, needle: "crop", contains: []string{"unknown fit", "cover, contain"}},
+		// tint는 토큰만 받는다 — 리터럴 · 색 함수는 테마를 바꿔도 같은 색이라 이 속성의 뜻(테마를 따라간다)이 없다.
+		{name: "tint 리터럴", attrs: src + `tint="#000000"`, needle: "#000000",
+			contains: []string{"tint takes a color token", "does not follow the theme", "fg"}},
+		{name: "tint 색 함수", attrs: src + `tint="shade(fg, 20%)"`, needle: "shade(",
+			contains: []string{"tint takes a single color token", "fg"}},
+		{name: "tint 모르는 토큰", attrs: src + `tint="fgg"`, needle: "fgg",
+			contains: []string{`color token "fgg" is not in the theme`, `did you mean "fg"`}},
+		{name: "tint 빈 값", attrs: src + `tint=""`, col: imageCol(src+`tint=""`, `""`) + 1,
+			contains: []string{"the tint attribute is empty"}},
 		// 빈 alt는 장식 이미지의 표기라 받지만, 값 없는 alt는 뜻을 정할 수 없다.
 		{name: "값 없는 alt", attrs: src + `alt`, needle: "alt", contains: []string{"the alt attribute needs a value", `alt=""`}},
 	}
@@ -261,8 +275,9 @@ func TestResolveImageAppearanceSharesShapeSyntax(t *testing.T) {
 		})
 	}
 
-	// variant는 테마 표의 어휘가 달라 대조하지 않는다.
-	covered := map[string]bool{"variant": true}
+	// variant는 테마 표의 어휘가 달라 대조하지 않는다. tint는 도형에 없는 그림만의 외관이다 — 토큰 이름이
+	// 도형 색과 같은 확정 값(soml.TokenColor)이 되는 것은 TestResolveImageStyle이 본다.
+	covered := map[string]bool{"variant": true, "tint": true}
 	for _, decl := range decls {
 		covered[strings.SplitN(decl, "=", 2)[0]] = true
 	}
