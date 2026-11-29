@@ -169,7 +169,9 @@ Every key, value grammar, and error: `references/package.md`. Shortest useful ve
   give each part a `variant` defined in this theme's `components.json`, never a `#RRGGBB`.
   There are no conditionals: a variation such as labels alternating above and below is a
   parameter inside a variant name (`variant="milestone-{side}"` with `milestone-above` and
-  `milestone-below` defined). A definition cannot use another component. With `extends`, a
+  `milestone-below` defined). A band or panel that must reach the slide edge wherever the
+  component is used takes `bleed` (`<shape … bleed="x"/>` — only its drawn box grows to the
+  stage edge; the layout around it is unchanged). A definition cannot use another component. With `extends`, a
   child inherits the parent's components and a same-named `<define>` replaces the parent's
   whole definition. **There is no fallback**: a deck using `<step>` fails on every theme that
   does not define it — so names and parameters are public API. Give every `<define>` a
