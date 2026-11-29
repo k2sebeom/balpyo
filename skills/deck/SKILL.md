@@ -257,7 +257,8 @@ before faking them with images or hand-placed rectangles:
   files via `<image src="assets/x.svg">`.
 - **Overlap on purpose** (badges, watermarks, captions on pictures) → `<stack>` with `at`.
 - **A dark slide mid-deck** → `<slide invert>`, not literal colours.
-- **Highlighted words / a big number with a small unit** → `<mark>` and `<span size="…">` (smaller only).
+- **Highlighted words / a big number with a small unit** → `<mark>` and `<span size="…">` (smaller only);
+  a **word boxed in colour inside a sentence** → `<mark variant="callout">` (not a `<row>` of shape + text).
 - **Stepwise lists** → `<li reveal>` (web presenter only); **motion** → `enter="rise"` (or
   `fade` / `zoom` / `wipe`) on `<slide>` staggers its children; `enter="draw"` on a connector
   draws it in; `transition="fade|push"` on `<slide>`. Use motion to build up an argument, not on
