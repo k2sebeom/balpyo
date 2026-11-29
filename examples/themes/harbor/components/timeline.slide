@@ -1,4 +1,4 @@
 <!-- A timeline: the <milestone> children written at the use site stand side by side, equally wide. -->
-<define name="timeline">
+<define name="timeline" description="A row of equally wide milestones that join into one rail">
   <row gap="md" align="start"><slot/></row>
 </define>

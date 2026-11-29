@@ -1,4 +1,4 @@
 <!-- A row of steps: the <step> children written at the use site stand side by side, equally wide. -->
-<define name="steps">
+<define name="steps" description="A row of equally wide steps">
   <row gap="lg" align="start"><slot/></row>
 </define>
