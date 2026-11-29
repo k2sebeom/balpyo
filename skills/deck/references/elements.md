@@ -146,6 +146,14 @@ coordinates.
 - Vertical position has two names: `justify`/`align` on containers, `anchor` on text and
   shapes. `<col anchor>` and `<shape justify>` are errors.
 - `cols`/`rows` exist on `grid` only. A grid child spans tracks with `span="2"`.
+- `divider="2 solid muted"` (same grammar as `border`; color is a token) on `row`/`col` draws one
+  line **between** neighbouring children — none before the first or after the last — centred in
+  the `gap` and spanning the container's cross axis. Use it instead of giving every item its own
+  edge line (which also lands before the first item): `<row gap="2xl" divider="2 solid muted">`
+  around two metrics gives exactly one vertical line between them, and a component like
+  `<metrics>` can carry it so the item components never know about lines. Not on `grid`/`stack`;
+  an error with `wrap`, a percentage `gap`, or `order` on a child. The PPTX line is one editable
+  straight-line shape at the same measured spot.
 - `<spacer/>` is `flex: 1` — it eats leftover space. `grow="2"` takes twice the share; a fixed
   gap is `<spacer grow="0" basis="120"/>`.
 - Space tokens stay theme references on the web; numbers are frozen. In the PPTX all spacing is

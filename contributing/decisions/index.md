@@ -104,6 +104,7 @@
 | [0095](0095-a-theme-defines-structural-components-that-expand-before-measuring.md) | 테마는 구조 컴포넌트를 정의하고, 컴포넌트는 측정 전에 기존 어휘로 펼쳐진다 | #130 | 확정 (단계 구현 중) |
 | [0096](0096-text-variants-and-component-defaults-take-a-font-token-and-line-height.md) | text variant와 컴포넌트 기본값은 글꼴 토큰과 줄높이를 받는다 | #144 | 확정 |
 | [0097](0097-windows-is-measured-in-ci-and-released-as-a-zip.md) | 윈도우는 CI가 같은 게이트로 재고, `windows/amd64`를 zip으로 발표한다 | — | 확정 (0061의 플랫폼 표와 아카이브 형식을 대체한다) |
+| [0100](0100-a-container-divider-is-an-in-flow-box-that-pptx-draws-as-a-line.md) | 컨테이너 구분선은 흐름 안의 빈 박스이고, PPTX는 그 잰 박스의 가운데에 직선을 긋는다 | #148 | 확정 |
 
 0066까지의 ADR에 나오는 `PRD §…` 인용은 커밋 `2121a0b`의 `PRD.md`를 뜻한다. 그 절이 지금 어디에
 있는지는 [0067](0067-prd-is-retired-and-its-standing-decisions-move-here.md)의 대응표가 적는다.
