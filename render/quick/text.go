@@ -119,25 +119,27 @@ var (
 
 // sharedFonts는 프로세스 하나에서 한 번 시스템 글꼴을 읽는다 (인덱스는 사용자 캐시에 남는다).
 func sharedFonts() (*fontKit, error) {
-	kitOnce.Do(func() {
-		fm := fontscan.NewFontMap(log.New(io.Discard, "", 0))
-		dir, err := os.UserCacheDir()
-		if err != nil {
-			dir = os.TempDir()
-		}
-		if err := fm.UseSystemFonts(filepath.Join(dir, "balpyo", "fonts")); err != nil {
-			kitErr = err
-			return
-		}
-		kit = &fontKit{
-			fm:      fm,
-			faces:   map[faceKey]*font.Face{},
-			shaped:  map[shapeKey]shapedText{},
-			metrics: map[metricKey]faceMetrics{},
-			outline: map[glyphKey]font.GlyphOutline{},
-		}
-	})
+	kitOnce.Do(func() { kit, kitErr = newFontKit() })
 	return kit, kitErr
+}
+
+// newFontKit은 시스템 글꼴 목록으로 새 글꼴 묶음을 짓는다.
+func newFontKit() (*fontKit, error) {
+	fm := fontscan.NewFontMap(log.New(io.Discard, "", 0))
+	dir, err := os.UserCacheDir()
+	if err != nil {
+		dir = os.TempDir()
+	}
+	if err := fm.UseSystemFonts(filepath.Join(dir, "balpyo", "fonts")); err != nil {
+		return nil, err
+	}
+	return &fontKit{
+		fm:      fm,
+		faces:   map[faceKey]*font.Face{},
+		shaped:  map[shapeKey]shapedText{},
+		metrics: map[metricKey]faceMetrics{},
+		outline: map[glyphKey]font.GlyphOutline{},
+	}, nil
 }
 
 func (k *fontKit) setQuery(fs fontStyle) {
