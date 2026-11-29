@@ -1,0 +1,5 @@
+{
+  "$comment": "statement는 minimal의 기본 형광펜과 callout을 물려받고 형광펜 두 벌을 더한다 — text.mark는 필드 단위로, 그 안의 variant는 이름 단위로 병합된다.",
+  "name": "statement",
+  "extends": "minimal"
+}

@@ -1,0 +1,8 @@
+<!-- 한 문단에 기본 형광펜 · 글자색만 바꾸는 variant · 면을 바꾸는 variant가 섞인다. 안의 강조는 면과
+     글자색을 물려받는다. 모르는 이름은 경고이고 기본 형광펜으로 계속한다. -->
+<slide id="mixed">
+  <h2>Three marks</h2>
+  <p>A <mark>plain highlight</mark>, a <mark variant="quiet">quiet word</mark> and
+    a <mark variant="callout">callout with <strong>bold</strong> inside</mark>.</p>
+  <p>Unknown names keep the default: <mark variant="calout">typo</mark>.</p>
+</slide>
