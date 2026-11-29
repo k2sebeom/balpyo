@@ -113,6 +113,8 @@ func TestParseComponentDiagnostics(t *testing.T) {
 		{"slot은 속성을 받지 않는다", `<define name="card"><col><slot name="v"/></col></define>`, []string{"1:32 <slot> takes no attributes"}},
 		{"몸체에 노트는 올 수 없다", `<define name="card"><note>x</note></define>`, []string{"1:22 <define> cannot contain <note>"}},
 		{"컴포넌트 파일의 루트", `<slide><text>x</text></slide>`, []string{"1:2 the root element must be <define>"}},
+		{"빈 description", `<define name="card" description=" "><col/></define>`, []string{"1:21 the description attribute is empty"}},
+		{"값 없는 description", `<define name="card" description><col/></define>`, []string{"1:21 the description attribute is empty"}},
 		{"루트 둘", `<define name="card"><col/></define><define name="b"><col/></define>`, []string{"1:37 a file must have exactly one root element <define> (one component per file)"}},
 	}
 	for _, tc := range tests {
@@ -258,5 +260,16 @@ func TestNewComponentsDuplicate(t *testing.T) {
 	}
 	if def, _ := comps.Lookup("step"); def != a {
 		t.Error("먼저 정의된 것이 남아야 한다")
+	}
+}
+
+// description은 한 줄로 접혀 정의에 실린다 — 렌더에는 쓰이지 않는다.
+func TestParseComponentDescription(t *testing.T) {
+	def := mustComponent(t, "c.slide", "<define name=\"card\" description=\"  A card   with\ta label \"><col/></define>")
+	if def.Description != "A card with a label" {
+		t.Errorf("Description = %q", def.Description)
+	}
+	if def := mustComponent(t, "c.slide", `<define name="card"><col/></define>`); def.Description != "" {
+		t.Errorf("설명 없는 정의의 Description = %q", def.Description)
 	}
 }
