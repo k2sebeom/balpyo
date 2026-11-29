@@ -60,6 +60,8 @@ type ThemeComponent struct {
 	Theme string
 	// File은 그 테마 루트 기준의 정의 파일 경로다 (`components/step.slide`).
 	File string
+	// Description은 정의의 `description` 한 줄이다 (없으면 빈 값).
+	Description string
 }
 
 // ReadThemeInfo는 이름을 **빌드와 같은 해석**으로 찾아 매니페스트의 이름·부모와 README를 읽는다.
@@ -114,6 +116,8 @@ func themeComponentList(fsys fs.FS, name string) ([]ThemeComponent, error) {
 			HasSlot: def.HasSlot(),
 			Theme:   owner.theme,
 			File:    owner.file,
+			// 설명은 정의의 것이다 — 물려받은 컴포넌트는 부모의 설명, 대체한 것은 자식의 설명.
+			Description: def.Description,
 		})
 	}
 	sort.Slice(list, func(i, j int) bool { return list[i].Name < list[j].Name })

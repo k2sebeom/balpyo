@@ -307,7 +307,10 @@ func TestCheckInstalledThemeReportsComponentDiagnostics(t *testing.T) {
 	want := []string{
 		"themes/acme/layouts/title.css: warning:",
 		"themes/acme/components/step.slide:2:14: error: unknown parameter {lable}",
+		// 설명 없는 테마 컴포넌트는 설치 검사에서만 경고다.
+		"themes/acme/components/step.slide:1:15: warning: component <step> has no description",
 		"themes/acme/components/steps.slide:1:36: warning: parameter extra is never used",
+		"themes/acme/components/steps.slide:1:15: warning: component <steps> has no description",
 	}
 	if len(got) != len(want) {
 		t.Fatalf("진단 = %v", got)
