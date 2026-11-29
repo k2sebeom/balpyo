@@ -143,7 +143,10 @@ var (
 	// `d`는 `type="path"`의 경로다 (0~100 상자의 절대 좌표 — 다른 종류에서는 진단이다).
 	// `notch`는 `type="chevron"`의 노치 깊이다 (박스 폭의 % — 다른 종류에서는 진단이다). 둘 다 그
 	// 도형의 기하이지 외관이 아니므로 테마·variant가 얹지 않는다.
-	shapeOwnAttrs = []string{"type", "id", "alt", "d", "notch"}
+	//
+	// `bleed`는 그리는 상자를 스테이지 끝까지 늘리는 방향이다 (bleed.go). 자리의 성질이지 외관이 아니므로
+	// 같은 이유로 여기 있다.
+	shapeOwnAttrs = []string{"type", "id", "alt", "d", "notch", BleedAttr}
 	// shapeAppearanceAttrs는 외관 채널이다. `stroke`/`cap`/
 	// `dash`는 line·arrow의 것이라 열지 않는다 — 도형에 받아 놓고 버리는 선언이 되고, 그
 	// 침묵이 닫힌 어휘가 막으려던 실패다.
