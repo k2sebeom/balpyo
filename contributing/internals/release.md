@@ -34,7 +34,7 @@ dist/balpyo.rb
 | `windows/amd64` | `balpyo_<버전>_windows_amd64.zip` | `balpyo.exe` |
 
 - 표에 오르는 조건은 "빌드된다"가 아니라 **재봤다**다 — CI가 그 플랫폼에서 같은 게이트를 돈다.
-  윈도우는 `windows-latest` 러너가 리눅스와 같은 `go test ./...`(엄격 모드, 같은 Noto 글꼴)를 돌므로
+  윈도우는 `windows-latest` 러너가 리눅스와 같은 `go test ./...`(엄격 모드, 저장소의 같은 Noto 글꼴)를 돌므로
   표에 있다. `windows/arm64`는 크로스 컴파일은 되지만 그것을 도는 러너가 없으므로 없다. 근거는
   [ADR 0097](../decisions/0097-windows-is-measured-in-ci-and-released-as-a-zip.md)에 있다 (0061의
   "넷"을 대체한다).
@@ -145,8 +145,8 @@ feature/* · fix/* · doc/*  ──PR──▶  develop  ──릴리스 PR (mer
 `install.sh`의 `main` URL이 새 스크립트를 내준다. 그 뒤 `.github/workflows/release.yml`이 `v*`
 태그에서 돈다:
 
-1. **게이트를 다시 돈다** — 리눅스(`make test`)와 윈도우(`go test ./...`) 둘 다, 각각 CI와 같은
-   테마 글꼴을 깐다. 태그가 main의 초록 커밋을 가리킨다고 믿지 않는다 — 발표한 아티팩트는 되돌릴
+1. **게이트를 다시 돈다** — 리눅스(`make test`)와 윈도우(`go test ./...`) 둘 다, CI처럼 글꼴을 깔지
+   않고 저장소의 글꼴로 잰다. 태그가 main의 초록 커밋을 가리킨다고 믿지 않는다 — 발표한 아티팩트는 되돌릴
    수 없으므로 몇 분을 다시 쓴다. 아카이브 잡은 윈도우 게이트를 기다리고, 다섯 아카이브는 리눅스
    잡이 크로스 컴파일한다.
 2. `make dist VERSION=<태그>`로 아카이브를 만들고 `sha256sum -c SHA256SUMS`로 확인한다.
@@ -178,11 +178,8 @@ Homebrew tap은 아직 없다: `balpyo.rb`는 생성되어 첨부되지만 올�
 
 CI의 `test-windows` 잡과 릴리스의 `gate-windows` 잡이 같은 준비를 한다:
 
-- **글꼴**: 공용 액션 `.github/actions/windows-fonts`가 리눅스 패키지(`fonts-noto-core` ·
-  `-mono` · `-cjk`)와 같은 가족 · 같은 굵기를 고정 커밋에서 받아(캐시한다) 시스템 글꼴 폴더와
-  레지스트리에 넣는다. 라틴은 noto-fonts `v20201206-phase3` — 데비안 패키지와 같은 세대다. 그 뒤의
-  커밋은 Display를 "Noto Sans"의 하위 가족으로 옮겨서, DirectWrite에서는 `Noto Sans Display`
-  가족이 사라지고 예제 게이트가 글꼴 경고와 넘침으로 깨진다.
+- **글꼴**: 깔지 않는다 — 게이트는 저장소의 `testdata/fonts/`로 잰다 ([테스트](testing.md#호스트에서-돌리기)).
+  리눅스 잡도 같다.
 - **브라우저**: 러너의 Chrome은 PATH에 없다. `render/geom`이 `ProgramFiles` · `ProgramFiles(x86)` ·
   `LocalAppData` 아래의 Chrome, 그다음 Edge를 찾는다. 윈도우에서는 샌드박스가 뜨므로
   `BALPYO_CHROMIUM_NO_SANDBOX`를 두지 않는다.
