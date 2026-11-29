@@ -498,6 +498,10 @@ type rawTheme struct {
 	slotLayouts map[string]string
 	// assets는 `assets/` 아래 파일의 색인이다 (테마 루트 기준 경로 → 자리 · 주인). 파일 단위로 병합된다.
 	assets map[string]rawAsset
+	// defines는 `components/` 아래 구조 컴포넌트 정의 파일의 원문이다 (파일 이름순). 병합하지 않고
+	// 테마마다 따로 둔다 — 컴포넌트는 파일이 아니라 정의의 이름 단위로 대체되므로 파싱한 뒤에야
+	// 병합할 수 있다 (theme_components.go).
+	defines []rawDefine
 	// origin은 이 선언을 읽은 자리다 (내장 · 로컬 · 설치) — 병합에는 쓰이지 않는다.
 	origin themeOrigin
 	// dir · sources는 읽은 디렉토리와 JSON 파일 원문(파일 이름 → 바이트)이다 — 병합에는 쓰이지
@@ -554,6 +558,9 @@ func readRawTheme(fsys fs.FS, dir string) (rawTheme, error) {
 		return raw, err
 	}
 	if raw.assets, err = readThemeAssets(fsys, dir, raw.manifest.Name); err != nil {
+		return raw, err
+	}
+	if raw.defines, err = readDefines(fsys, path.Join(dir, componentDir)); err != nil {
 		return raw, err
 	}
 	raw.dir = dir
