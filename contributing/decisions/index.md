@@ -105,6 +105,7 @@
 | [0096](0096-text-variants-and-component-defaults-take-a-font-token-and-line-height.md) | text variant와 컴포넌트 기본값은 글꼴 토큰과 줄높이를 받는다 | #144 | 확정 |
 | [0097](0097-windows-is-measured-in-ci-and-released-as-a-zip.md) | 윈도우는 CI가 같은 게이트로 재고, `windows/amd64`를 zip으로 발표한다 | — | 확정 (0061의 플랫폼 표와 아카이브 형식을 대체한다) |
 | [0098](0098-a-mark-variant-is-a-theme-named-highlight-and-text-color-without-padding.md) | mark variant는 테마가 이름 붙인 면 색 · 글자색이고, 여백은 받지 않는다 | #146 | 확정 |
+| [0099](0099-image-tint-recolors-a-picture-with-a-color-token.md) | `<image tint>`는 그림을 색 토큰 하나로 칠한다: 웹은 마스크, PPTX는 같은 색 두 개의 `a:duotone` | #147 | 확정 |
 | [0100](0100-a-container-divider-is-an-in-flow-box-that-pptx-draws-as-a-line.md) | 컨테이너 구분선은 흐름 안의 빈 박스이고, PPTX는 그 잰 박스의 가운데에 직선을 긋는다 | #148 | 확정 |
 | [0101](0101-bleed-grows-the-drawn-box-to-the-stage-edge-after-measuring.md) | 블리드는 측정 뒤 그리는 상자만 스테이지 끝까지 늘린다 | #149 | 확정 |
 

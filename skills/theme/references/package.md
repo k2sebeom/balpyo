@@ -364,7 +364,7 @@ variant, because it cuts the PPTX theme reference.
 | `shape.default` | `fill` `border` `radius` |
 | `shape.variants[]` | `name` `fill` `border` `radius` `shadow` |
 | `image.default` | none — it must be `{}` |
-| `image.variants[]` | `name` `border` `radius` `shadow` |
+| `image.variants[]` | `name` `border` `radius` `shadow` `tint` |
 | `table.cell`, `table.header` | `fill` `border` `color` `weight` |
 | `table.stripe` | a colour token |
 | `code.tabSize` | integer ≥ 1 |
@@ -400,8 +400,9 @@ no table variants in the file: `variant="striped"` is built into the language an
   `radial(c1 c2 … [, at X% Y%])`, stop opacity `c/0–100`. Functions don't nest. Shape fills may be
   `pattern(<pattern> <fg> <bg>)` (patterns: `horizontal` `vertical` `diagonal-up` `diagonal-down`
   `wide-diagonal-up` `wide-diagonal-down` `cross` `diagonal-cross` `dots`) — nowhere else.
-- **Single token names only** for role colours, code token colours, table `fill`/`color`/`stripe`
-  (or `none` for a fill), and `text.mark.highlight` (which also allows `tint`/`shade`/`alpha` of
+- **Single token names only** for role colours, code token colours, an image variant's `tint`
+  (it paints a single-colour logo or icon in that token, so a `logo` variant follows the theme and
+  inverted slides), table `fill`/`color`/`stripe` (or `none` for a fill), and `text.mark.highlight` (which also allows `tint`/`shade`/`alpha` of
   one token, but no gradient — PowerPoint highlights hold one colour).
 - **Borders**: `none`, `<width> <solid|dashed|dotted> <colour>`, or `<width> gradient(…)`. Table
   borders are the three-part form or `none`.

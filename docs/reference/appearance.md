@@ -468,7 +468,7 @@ PowerPoint에서 확인한다**.
 
 ### 이미지 외관
 
-[`<image>`](soml/image.md)의 외관 7종이다. **값 문법은 도형과 같은 함수가 해석하고 갈라지는 것은
+[`<image>`](soml/image.md)의 외관 8종이다. **값 문법은 도형과 같은 함수가 해석하고 갈라지는 것은
 값을 싣는 자리뿐이다** — 도형은 SVG 프로퍼티(`stroke`·`rx`)에, 그림은 CSS
 (`border-*`·`border-radius`)에 건다. 그림에는 `fill`이 없다 (아래).
 
@@ -486,7 +486,12 @@ PowerPoint에서 확인한다**.
 | `opacity` | 0~1 실수 | `opacity` | **`a:blip/a:alphaModFix@amt`** + 선·그림자 색의 `a:alpha` |
 | `rotate` | 각도 | 박스가 아니라 `<img>`의 `transform: rotate(…)` | `a:xfrm@rot` = 각도 × 60000 |
 | `flip` | `h` `v` `hv` | 같은 `transform`의 `scale(…)` | `a:xfrm@flipH`/`@flipV` |
+| `tint` | 색 토큰 (리터럴 · 함수 불가) | `background-color: var(--balpyo-color-<토큰>)` + 그림 자신의 `mask-image` | `a:blip/a:duotone` — 두 색이 같은 `a:schemeClr` |
 
+- **`tint`는 그림의 알파를 모양으로 남기고 보이는 픽셀을 전부 토큰 색으로 칠한다.** 색이 토큰
+  참조로 남으므로 테마를 바꾸거나 장을 뒤집으면(`<slide invert>`) 따라간다 — 단색 로고 · 아이콘이 밝은
+  바탕과 어두운 바탕을 오가도 읽히게 하는 속성이다. 자세한 규칙(알파 없는 그림의 경고, 칠한 SVG가 PPTX에서
+  대체 PNG를 쓰는 이유)은 [`<image>`](soml/image.md)의 `tint` 절이 소유한다.
 - **`alt`의 규칙은 그림만의 것이 아니다.** 빈 값이 여기서만 허용되는 이유와 도형·표에서 이름이
   붙는 자리는 아래 접근성 절이 소유한다.
 - **`opacity`가 그림에서는 `alphaModFix`다.** 도형에서 그 효과를 버린 근거는 그것이 도형 안

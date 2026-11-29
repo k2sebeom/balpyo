@@ -92,7 +92,7 @@ Components
       `lineHeight` (no `align`); every `font` is a font token name of this theme and every
       `lineHeight` is > 0.
 - [ ] `shape.default` has only `fill` `border` `radius`; `image.default` is `{}`; image variants
-      have no `fill`.
+      have no `fill`, and an image variant's `tint` is a single colour token name.
 - [ ] Every `tracking` is within −0.1 … 0.5 and every `case` is `upper` or `none`.
 - [ ] `text.mark.highlight` and every `text.mark.variants[].highlight` are one colour, not a gradient;
       mark variants have only `name` `highlight` `color` (no `pad`).

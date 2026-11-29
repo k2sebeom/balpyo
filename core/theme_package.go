@@ -426,6 +426,9 @@ type imageVariantFile struct {
 	Border *string `json:"border"`
 	Radius *string `json:"radius"`
 	Shadow *string `json:"shadow"`
+	// Tint는 그림을 칠하는 색 토큰이다 — `<image tint>`와 같은 값 문법(imageTint)을 지난다. 로고 벽처럼 덱
+	// 저자가 `variant` 하나로 테마를 따라가는 그림을 쓰게 하는 자리다.
+	Tint *string `json:"tint"`
 }
 
 // tableComponentsFile은 표 셀 외관 원본 스키마다. shape/image와 달리 `variants`
@@ -1233,7 +1236,22 @@ func imageVariantPatchFromFile(theme soml.Theme, v imageVariantFile) (imagePatch
 			return patch, declAt(err, atKey("shadow"))
 		}
 	}
+	if v.Tint != nil {
+		if patch.tint, err = themeTint(theme, *v.Tint); err != nil {
+			return patch, declAt(err, atKey("tint"))
+		}
+	}
 	return patch, nil
+}
+
+// themeTint는 테마 파일의 `tint`다 — 슬라이드의 `<image tint>`와 같은 함수(imageTint)를 지난다.
+func themeTint(theme soml.Theme, raw string) (*soml.Color, error) {
+	r := &resolver{theme: theme, tokensOnly: true}
+	c, ok := r.imageTint("tint", raw, soml.Span{})
+	if err := themeValueErr(r, ok); err != nil {
+		return nil, err
+	}
+	return &c, nil
 }
 
 // themeFill · themeBorder · themeColor는 테마 파일의 외관 문자열을 **저자의 값 문법 그대로** 읽는다 —

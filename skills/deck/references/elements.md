@@ -298,6 +298,14 @@ more), then `pad` applies inside that — so a labelled diamond needs room.
 - **Look** — nothing by default; `variant="framed"` adds a frame. `radius` works on any image;
   `opacity` fades picture, border and shadow together. Images have no `fill` — put a `<shape>`
   behind it in a `<stack>`.
+- **`tint`** — paints a single-colour picture (a black or white logo, an icon) in one colour
+  token, keeping its shape from the transparency: `<image src="assets/logo.png" tint="fg"/>`.
+  It follows the theme and `<slide invert>`, so one logo reads on light and dark slides — no
+  `white/` and `black/` copies. Token names only (`#hex`, `shade(…)` and gradients are errors).
+  The picture needs transparency: a JPEG or a PNG without alpha becomes a solid rectangle (a
+  warning). Every pixel takes the colour, so a multi-colour picture turns into a silhouette.
+  PowerPoint shows it recoloured; OnlyOffice ignores picture recolouring and shows the original.
+  A theme can carry it in an image variant (`variant="logo"`).
 - **`alt`** — `alt=""` (or omitted) means decorative; a valueless `alt` is an error.
 - An image is void, so a caption is a sibling `<text>`. It cannot sit directly in a `<shape>`
   (use `<shape><col><image/></col></shape>`).

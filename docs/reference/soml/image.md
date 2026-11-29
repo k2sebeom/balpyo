@@ -1,7 +1,7 @@
 # `<image>` — 프로젝트 안의 그림 하나
 
 그림 하나다. `src`가 **어느 파일인가**를 정하고, `fit`이 박스와 그림이 어긋날 때 무엇을
-보여줄지 정하며, 외관 속성이 테두리·모서리·그림자·투명도·변형을 정한다.
+보여줄지 정하며, 외관 속성이 테두리·모서리·그림자·투명도·변형을 정하며, `tint`가 단색 그림을 테마의 색 토큰으로 칠한다.
 
 ```html
 <image src="assets/photo.jpg" fit="cover" w="fill" h="360" alt="전면 그림"/>
@@ -134,7 +134,7 @@
   `variant`가 소유하는 채널이므로 같은 것을 두 이름으로 받지 않는다 —
   `<image variant="framed">`가 그 자리다.
 
-### 외관 속성 7종
+### 외관 속성 8종
 
 값 어휘와 캐스케이드는 [외관 속성](../appearance.md)이 소유한다. 여기서는 그림에서의 뜻만
 적는다.
@@ -148,6 +148,7 @@
 | `opacity` | 0~1 실수 | 그림·테두리·그림자의 투명도 |
 | `rotate` | 각도 수치 (음수 허용) | 시계방향 회전 |
 | `flip` | `h` `v` `hv` | 대칭 |
+| `tint` | 색 토큰 이름 하나 | 그림의 모양(알파)은 두고 보이는 모든 픽셀을 그 토큰 색으로 칠한다 (아래) |
 
 **`fill`은 없다.** 그림 뒤의 칠이 보이는 자리는 `fit="contain"`의 여백뿐인데 그 여백은 PPTX
 에서 `pic`의 박스 밖이다 — 받아 놓고 한 타깃에서만 그리는 속성이 된다. 그림 뒤에 칠이 필요하면
@@ -242,6 +243,50 @@
 `w`·`h`·`ratio` 없이 놓인 그림은 `w="fill" h="fill"`로 슬롯 영역을 채운다 — 그 슬롯은 그림 한 장을
 위한 영역이고 `fit`은 그 안에서 그림이 앉는 방식이다. 그래서 `<image slot="media" fit="cover">`
 하나가 전면 그림이 된다. 셋 중 하나라도 적으면 그 크기가 그대로 쓰인다.
+
+## `tint` — 단색 그림을 색 토큰으로 칠하기
+
+로고 · 아이콘은 대개 검은색이나 흰색 한 가지다. 그런 그림은 테마를 어두운 쪽으로 바꾸거나 장을
+뒤집으면(`<slide invert>`) 바탕과 같은 색이 되어 사라진다. `tint`는 그림의 **모양은 두고 색만**
+테마의 색 토큰으로 바꾼다:
+
+```html
+<image src="assets/customer-logo.png" w="160" tint="fg" alt="고객사 로고"/>
+```
+
+- **값은 색 토큰 이름 하나다** (`fg` · `muted` · `accent1` …). 색은 그 장의 토큰을 따른다 — 밝은
+  테마에서 `fg`는 어두운 색이고 어두운 테마에서는 밝은 색이며, 반전된 장에서는 짝 자리의 색이 된다.
+  그래서 같은 원고가 어느 테마에서도 읽힌다.
+- **리터럴 색(`#000000`) · 색 함수(`shade(…)`) · 그라디언트는 받지 않는다** (에러). 리터럴은 테마를 바꿔도
+  같은 색이라 그림 파일의 색을 그대로 둔 것과 다르지 않고, PPTX의 재색칠은 단색만 담는다.
+- **그림에 투명한 부분이 있어야 한다.** 칠하는 것은 "보이는 모든 픽셀"이므로 투명한 바탕 위의 그림만
+  모양이 남는다 — 알파가 있는 PNG(투명 팔레트 포함)와 SVG다. JPEG과 알파 없는 PNG는 그림 전체가 토큰
+  색의 **사각형**이 된다. 빌드는 되지만 경고가 난다 (`--strict`에서는 에러).
+- 그림의 원래 색은 **어떤 색이든 상관없다** — 밝기와 관계없이 모든 픽셀이 같은 색이 된다. 그래서
+  여러 색이 섞인 그림은 실루엣이 된다. 여러 색을 살리고 싶은 그림에는 `tint`를 쓰지 않는다.
+- 테마가 그림 variant에 `tint`를 담을 수 있다 ([테마](../theme.md) — 예: `{"name": "logo", "tint": "fg"}`).
+  그러면 `<image variant="logo">`만으로 테마를 따라가는 로고가 된다. 인라인 `tint`가 variant를 이긴다.
+- 다른 외관과 함께 쓸 수 있다: `opacity`는 칠한 색을 흐리게 하고, `border`는 그 색 그대로 남으며,
+  `shadow`는 칠한 모양을 따라간다.
+
+| | 웹 | PPTX |
+|---|---|---|
+| 칠하는 방법 | 그림 자신을 `mask-image`로 쓰고 바탕을 `var(--balpyo-color-<토큰>)`으로 칠한다 | `a:blip` 안의 `a:duotone` — 두 색이 같은 `a:schemeClr` |
+| 색이 테마를 따라가는가 | 반전된 장이 다시 선언한 변수를 따른다 | `schemeClr`로 남는다 — 테마 색을 바꾸거나 장을 뒤집으면(`overrideClrMapping`) 따라간다 |
+| SVG | 원본 SVG가 마스크다 | **대체 PNG에 재색칠한다** (아래) |
+
+`a:duotone`은 PowerPoint의 "다시 칠하기"가 저장하는 요소다. 픽셀마다 밝기로 두 색 사이를 고르는데 두 색이
+같으면 모든 픽셀이 그 색이 되고 투명도는 그대로다. PowerPoint에서 그림을 선택하면 그림 서식의 색으로
+보이고, "다시 칠하지 않음"으로 되돌릴 수 있다.
+
+**칠한 SVG는 PPTX에서 대체 PNG만 가리킨다** (`asvg:svgBlip` 없음). 벡터를 그리는 소비자가 그림의 재색칠을
+벡터에 적용한다는 보장이 없어서다 — 그러면 어두운 테마의 로고가 PowerPoint에서만 다시 사라진다. 대체 PNG는
+지오메트리 패스가 고유 크기의 두 배로 그린 그림이라, 고유 크기보다 훨씬 크게 늘린 칠한 SVG는 PPTX에서
+흐려질 수 있다 (SVG의 `width`·`height`를 키워 두면 대체 그림도 커진다). 같은 SVG를 칠하지 않고도 쓰면 그 그림은 여전히 벡터다.
+칠한 쓰임만 있는 SVG는 원본 파트가 패키지에 들어가지 않는다.
+
+**뷰어마다 다른 점.** PowerPoint는 `a:duotone`을 그린다. OnlyOffice는 그림의 색 효과를 그리지 않아
+칠하지 않은 원래 색으로 보인다 (모양 · 자리 · 크기는 같다).
 
 ## 고유 크기는 논리 스테이지 px다
 
@@ -385,6 +430,10 @@ PPTX는 저장된 픽셀을 그대로 싣되 그림에 회전·대칭을 얹는�
   뷰가 그것을 끌 수 있어야 하기 때문이다.
 - 그림자는 `box-shadow`가 아니라 `filter: drop-shadow`다 — 그림의 **알파 실루엣**을 따라가므로
   투명 배경 PNG의 그림자가 사각형이 되지 않고 `border-radius`로 자른 모서리도 따라온다.
+- 칠한 그림(`tint`)은 `balpyo-image-tint` 클래스를 받고 바탕색 · 마스크를 인라인으로 갖는다. 마스크는
+  파일 경로가 아니라 그림 바이트의 data URI다 (문서 머리의 `--balpyo-image-mask-<N>` 변수 하나 — 같은 그림을
+  여러 번 칠해도 한 번 실린다). 브라우저는 디스크에서 연 문서가 파일을 가리키는 CSS 마스크를 쓰지 못하게
+  막기 때문이다. 마스크는 요소 전체를 자르므로 그림자는 박스 `<div>`가 지고, 테두리는 마스크 층으로 남긴다.
 
 ### PPTX — `p:pic` + 미디어 파트 + 관계
 
@@ -434,6 +483,18 @@ PPTX는 저장된 픽셀을 그대로 싣되 그림에 회전·대칭을 얹는�
   (`a:ln/a:noFill`) — 선은 `blipFill`이 소유하지 않으므로 비워 두면 상속의 여지가 남는다.
 - `radius`가 있으면 `prstGeom`이 `roundRect`가 되고 조정값은 도형의 `rounded-rect`와 **같은
   명세**에서 나온다 (같은 `radius="md"`가 도형과 그림에서 다른 모서리로 그려지지 않게).
+- 칠한 그림(`tint`)의 `a:blip`은 `a:duotone`을 담는다 — 두 색이 같은 `a:schemeClr`이고, `opacity`의
+  `a:alphaModFix`가 그 뒤에 온다:
+
+  ```xml
+  <a:blip r:embed="rId3">
+    <a:duotone>
+      <a:schemeClr val="tx1"/>
+      <a:schemeClr val="tx1"/>
+    </a:duotone>
+  </a:blip>
+  ```
+
 - `picLocks noChangeAspect`를 넣지 않는다 — 산출물은 편집 가능해야 하고, 엔진이 잠근 제약은
   파일을 열어 본 사람이 이유를 알 수 없다.
 
@@ -459,7 +520,7 @@ PPTX는 저장된 픽셀을 그대로 싣되 그림에 회전·대칭을 얹는�
 | HTML처럼 `/` 없이 닫았다 (`<image src="…">`) | `void tag <image> must be self-closed (write <image/>)` |
 | 문단·리스트 항목 안에 썼다 | `only character data and inline tags are allowed inside <p> (<image> is not allowed)` |
 | 도형의 **직속** 자식으로 썼다 | `<shape> cannot contain <image> (available tags: <text>, <h1>, …, <row>, <col>, <grid>, <stack>)` — 도형 안 그림은 컨테이너를 거쳐 들어온다 (`<shape><col><image/></col></shape>`) |
-| 어휘 밖의 속성 (`fill`·`frame`·`type`·`anchor` …) | `unknown attribute fill on <image> (available attributes: src, id, fit, alt, bleed, variant, border, radius, shadow, opacity, rotate, flip, pad, w, h, min-w, min-h, max-w, max-h, ratio, grow, shrink, basis, span, self, order, at, x, y, style, slot, enter)` |
+| 어휘 밖의 속성 (`fill`·`frame`·`type`·`anchor` …) | `unknown attribute fill on <image> (available attributes: src, id, fit, alt, bleed, variant, border, radius, shadow, opacity, rotate, flip, tint, pad, w, h, min-w, min-h, max-w, max-h, ratio, grow, shrink, basis, span, self, order, at, x, y, style, slot, enter)` |
 
 값 해석(`core.Resolve`) — 경로 **문법**과 값 어휘. 디스크를 보지 않으므로 에디터가 프로젝트를
 열지 않고도 같은 진단을 낸다. `theme:` 그림만은 여기서 테마 패키지의 파일까지 판정한다 — 그 파일이
@@ -489,6 +550,9 @@ PPTX는 저장된 픽셀을 그대로 싣되 그림에 회전·대칭을 얹는�
 | CSS `object-fit` 값을 썼다 | `CSS object-fit "fill" has no PPTX equivalent (available values: cover, contain) — instead of stretching past the aspect ratio, match the box to the image with ratio` |
 | 어휘 밖의 `fit` | `unknown fit "crop" (available values: cover, contain)` |
 | `alt`에 값이 없다 | `the alt attribute needs a value (alt="chart") — write alt="" for a decorative image` |
+| `tint`에 리터럴 색 | `tint takes a color token, not a literal ("#000000") — a literal color does not follow the theme or an inverted slide, which is the point of tinting (available tokens: fg, bg, …)` |
+| `tint`에 색 함수 · 그라디언트 | `tint takes a single color token ("shade(fg, 20%)") — a tinted picture is painted in one solid color, so color functions and gradients have nothing to map to (available tokens: fg, bg, …)` |
+| `tint`가 테마에 없는 토큰 | `tint: color token "fgg" is not in the theme — did you mean "fg"? (available tokens: fg, bg, …)` |
 | `bleed`와 `fit="contain"`을 함께 썼다 | `a bleeding image always covers its box — fit="contain" would leave a gap at the stage edge (remove fit)` |
 | 모르는 `variant` | **경고** — `variant "frame" is not in the theme (did you mean "framed"?) — continuing with the default appearance (variants in this theme: framed)` |
 
@@ -509,6 +573,7 @@ PPTX는 저장된 픽셀을 그대로 싣되 그림에 회전·대칭을 얹는�
 | 확장자와 내용이 다르다 | `the extension of assets/liar.png says png but the content is jpeg — [Content_Types] derives the content type from the extension, so PowerPoint cannot open the file as is (change the extension to ".jpg")` |
 | 그림이 아니다 | `the content of assets/text.png is not png — a file with only its extension changed builds fine but PowerPoint cannot open it (re-export as png or jpeg)` |
 | 고유 크기가 0 | `assets/zero.png has an intrinsic size of 0×0 — nothing to draw` |
+| 칠한 그림에 알파가 없다 (JPEG · 알파 없는 PNG) | **경고** — `assets/badge.png has no alpha channel, so tint paints the whole picture as a solid "fg" rectangle — tint keeps the picture's shape from its transparency; export it as a PNG with a transparent background, or an SVG`. 칠한 자리마다 난다 (같은 그림이어도) |
 
 렌더 단계에는 진단이 없다 — 그림을 그릴 수 없는 상태는 값 층과 에셋 패스가 이미 전부 막는다.
 브라우저 단계에 하나 남는데, 그것은 저자의 실수가 아니라 산출물의 이상이다: **산출물의 그림이

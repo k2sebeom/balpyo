@@ -631,6 +631,9 @@ func contentCSS(feat features) string {
 	if feat.images {
 		css += imageCSS()
 	}
+	if len(feat.tints) > 0 {
+		css += imageTintCSS(feat.tints)
+	}
 	if feat.connectors {
 		css += connectorCSS()
 	}
@@ -734,6 +737,8 @@ type features struct {
 	// `filter: drop-shadow(var(--balpyo-shadow-soft))`가 정의되지 않은 변수를 가리켜
 	// **그림자가 조용히 사라진다** (var()는 모르는 변수에 아무 소리도 내지 않는다).
 	images bool
+	// tints는 칠한 그림(`<image tint>`)이 가리키는 에셋의 마스크다 — 에셋 표 순서, 중복 없음 (imageTintCSS).
+	tints []tintMask
 	// chrome은 확정된 덱 크롬이 실린 슬라이드가 있는지다 (chromeCSS). 콘텐츠 어휘가 아니라
 	// 덱 수준의 사실이므로 순회가 아니라 슬라이드 루프에서 켠다 — canvas와 같은 자리다.
 	chrome bool
@@ -776,6 +781,7 @@ func (f features) shadowTokens() bool { return f.shapes || f.images }
 // CSS 절이 빠진 채로 요소가 나가고, 그 실패는 산출물을 열어 봐야 드러난다.
 func contentFeatures(deck *soml.Deck) features {
 	var feat features
+	tinted := map[string]bool{}
 	var walk func(nodes []soml.Node)
 	walk = func(nodes []soml.Node) {
 		for _, node := range nodes {
@@ -801,6 +807,9 @@ func contentFeatures(deck *soml.Deck) features {
 				feat.shapes = true
 			case soml.KindImage:
 				feat.images = true
+				if style := elem.ImageStyle(); style != nil && style.Tint != nil {
+					tinted[style.Src] = true
+				}
 			case soml.KindTable:
 				feat.tables = true
 			case soml.KindConnector:
@@ -852,5 +861,11 @@ func contentFeatures(deck *soml.Deck) features {
 	// 말해 주지 못한다 (테마 토큰 표를 순서 있게 둔 것과 같은 근거).
 	sort.Strings(feat.layouts)
 	sort.Strings(feat.slotLayouts)
+	// 에셋 표 순서로 모은다 — 마스크 변수의 선언 순서가 실행마다 같아야 산출물이 결정적이다.
+	for i, asset := range deck.Assets {
+		if tinted[asset.Key] {
+			feat.tints = append(feat.tints, newTintMask(i, asset))
+		}
+	}
 	return feat
 }

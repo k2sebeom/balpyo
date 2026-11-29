@@ -291,10 +291,17 @@ func WebLayout(deck *soml.Deck, g *geom.Geometry) ([]LayoutSlide, error) {
 				n.Kind = "pic"
 				if style := elem.ImageStyle(); style != nil {
 					n.Alt = style.Alt
-					// SVG 그림은 PPTX에서 svgBlip 확장을 함께 가져야 한다 — 대체 PNG만 남으면 벡터가 사라진다.
-					if asset, ok := deck.Assets.Get(style.Src); ok && asset.Format == soml.FormatSVG {
-						n.Extra = "svg"
+					// 칠한 그림은 그 색 토큰으로 칠해져야 한다 (PPTX는 duotone의 두 색).
+					var extra []string
+					if style.Tint != nil {
+						extra = append(extra, "tint="+webColor(*style.Tint))
 					}
+					// SVG 그림은 PPTX에서 svgBlip 확장을 함께 가져야 한다 — 대체 PNG만 남으면 벡터가 사라진다.
+					// 칠한 SVG는 예외다: 재색칠이 모든 소비자에게 보장되는 대체 PNG만 가리킨다.
+					if asset, ok := deck.Assets.Get(style.Src); ok && asset.Format == soml.FormatSVG && style.Tint == nil {
+						extra = append(extra, "svg")
+					}
+					n.Extra = strings.Join(extra, " ")
 				}
 			case soml.KindTable:
 				n.Kind = "table"
@@ -933,6 +940,8 @@ type xObject struct {
 		Blip struct {
 			Embed   string    `xml:"http://schemas.openxmlformats.org/officeDocument/2006/relationships embed,attr"`
 			SvgBlip *struct{} `xml:"extLst>ext>svgBlip"`
+			// Duotone은 재색칠이다 — 두 색이 같으면 그림 전체가 그 색이다 (`tint`).
+			Duotone *xDuotone `xml:"duotone"`
 		} `xml:"blip"`
 	} `xml:"blipFill"`
 	Graphic struct {
@@ -1143,9 +1152,14 @@ func pptxNode(obj xObject, theme soml.Theme, links map[string]string, names map[
 	case "pic":
 		nv = obj.NvPicPr
 		n.Kind = "pic"
-		if obj.BlipFill.Blip.SvgBlip != nil {
-			n.Extra = "svg"
+		var extra []string
+		if d := obj.BlipFill.Blip.Duotone; d != nil {
+			extra = append(extra, "tint="+pptxDuotone(d, theme))
 		}
+		if obj.BlipFill.Blip.SvgBlip != nil {
+			extra = append(extra, "svg")
+		}
+		n.Extra = strings.Join(extra, " ")
 	case "graphicFrame":
 		nv = obj.NvGraphicFramePr
 		xfrm = obj.Xfrm
@@ -1347,6 +1361,21 @@ func pptxHighlight(c *xColor, theme soml.Theme) string {
 		return ""
 	}
 	return pptxSolid(c, theme)
+}
+
+// xDuotone은 `a:duotone`의 두 색이다 (색 요소의 종류별로 모은다).
+type xDuotone struct {
+	SchemeClr []xColorVal `xml:"schemeClr"`
+	SrgbClr   []xColorVal `xml:"srgbClr"`
+}
+
+// pptxDuotone은 duotone을 한 색으로 되돌린다 — 두 색이 같은 테마 색 참조일 때만 그 토큰이고, 그 밖(두 색이
+// 다르다 · 리터럴이 섞였다)은 토큰으로 읽히지 않는 표기라 웹 쪽 값과 같아질 수 없다.
+func pptxDuotone(d *xDuotone, theme soml.Theme) string {
+	if len(d.SrgbClr) != 0 || len(d.SchemeClr) != 2 || d.SchemeClr[0] != d.SchemeClr[1] {
+		return fmt.Sprintf("?(scheme=%v srgb=%v)", d.SchemeClr, d.SrgbClr)
+	}
+	return pptxSolid(&xColor{SchemeClr: &d.SchemeClr[0]}, theme)
 }
 
 // pptxSolid는 색 요소 하나를 토큰 이름(`schemeClr` → 테마 표의 Ref)이나 `#RRGGBB`로 되돌린다.

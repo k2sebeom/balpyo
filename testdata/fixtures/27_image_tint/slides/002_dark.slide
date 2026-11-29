@@ -1,0 +1,11 @@
+<!-- An inverted slide swaps the background and text roles, so the same tint="fg" paints the logo
+     light on the dark background — the web redeclares the token variable on the slide, PPTX keeps
+     schemeClr tx1 and the slide's overrideClrMapping maps it to lt1. Accents do not move. -->
+<slide id="dark" invert>
+  <h2>Customer logos, inverted</h2>
+  <row gap="lg" align="center">
+    <image src="assets/logo.png" w="240" tint="fg" alt="Logo in fg"/>
+    <image src="assets/bolt.svg" w="96" tint="fg" alt="Bolt in fg"/>
+    <image src="assets/logo.png" w="240" tint="accent1" alt="Logo in accent1"/>
+  </row>
+</slide>
