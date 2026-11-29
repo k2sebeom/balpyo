@@ -2,6 +2,8 @@
 #
 # 계약은 컴포넌트 · 레이아웃 동일성이고 PPTX의 유효성은 ECMA-376 스키마가 판정하므로,
 # 렌더 환경을 고정할 컨테이너가 없다. 빌드(지오메트리 패스)는 러너에 깔린 Chrome을 쓴다.
+# 글꼴은 깔지 않는다: 테스트는 저장소의 testdata/fonts/로 잰다 (internal/testfonts) — 러너의 설치
+# 목록이 측정에 닿지 않는다.
 name: CI
 
 on:
@@ -31,11 +33,6 @@ jobs:
           go-version-file: go.mod
           cache: true
 
-      # 내장 · 예제 테마의 글꼴이다. 측정 브라우저에 없으면 잰 빌드가 글꼴 경고를 내고, 예제
-      # 게이트는 경고 0이어야 하므로 러너의 설치 목록에 따라 결과가 갈리면 안 된다.
-      - name: theme fonts
-        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends fonts-noto-core fonts-noto-mono fonts-noto-cjk
-
       - name: test
         run: make test
 
@@ -53,10 +50,6 @@ jobs:
         with:
           go-version-file: go.mod
           cache: true
-
-      # 리눅스 잡이 까는 패키지와 같은 가족 · 같은 굵기의 Noto다 (릴리스의 게이트도 같은 것을 깐다).
-      - name: theme fonts
-        uses: ./.github/actions/windows-fonts
 
       - name: test
         run: go test ./...
