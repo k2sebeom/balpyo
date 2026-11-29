@@ -82,6 +82,43 @@ func (c *Component) ForwardedAttrs() []string {
 type Components struct {
 	byName map[string]*Component
 	names  []string
+	// theme은 이 어휘를 낸 테마의 이름이다 (WithElsewhere가 채운다 — "어느 테마에 없는가"를 말하는 데만 쓴다).
+	theme string
+	// elsewhere는 이 어휘에 없지만 다른 테마가 정의하는 이름 → 그 테마들이다.
+	elsewhere map[string][]string
+}
+
+// WithElsewhere는 **이 어휘 밖에서** 정의된 컴포넌트 이름을 단 어휘를 돌려준다. theme은 이 어휘를 낸
+// 테마의 이름이고, definedBy는 이름 → 그 이름을 정의하는 테마들(그 순서로 말한다)이다. 이 어휘에 있는
+// 이름은 무시한다.
+//
+// 이 정보가 있는 이유는 폴백이 없다는 것이다: 덱이 쓴 `<step>`을 이 테마가 정의하지 않으면 빌드가
+// 멈춘다. 그때 "모르는 태그"는 틀린 말이다 — 저자는 오타를 찾아 헤매게 되고, 실제로 고칠 것은 테마의
+// 선택이다. 그래서 파서는 그 이름이 다른 테마에 있다는 사실을 받아 무엇이 없는지와 어디에 있는지를
+// 말한다. 다른 테마를 읽는 것은 호출자다 (이 패키지는 테마를 모른다).
+//
+// 받는 쪽(c)은 바꾸지 않는다. nil에도 부를 수 있다 (빈 어휘).
+func (c *Components) WithElsewhere(theme string, definedBy map[string][]string) *Components {
+	out := &Components{theme: theme, elsewhere: map[string][]string{}}
+	if c != nil {
+		out.byName, out.names = c.byName, c.names
+	}
+	for name, themes := range definedBy {
+		if _, own := out.byName[name]; own || len(themes) == 0 {
+			continue
+		}
+		out.elsewhere[name] = append([]string(nil), themes...)
+	}
+	return out
+}
+
+// definedElsewhere는 이 어휘에 없는 이름을 정의하는 다른 테마들이다.
+func (c *Components) definedElsewhere(name string) ([]string, bool) {
+	if c == nil {
+		return nil, false
+	}
+	themes, ok := c.elsewhere[name]
+	return themes, ok
 }
 
 // NewComponents는 정의들로 어휘를 만든다. 같은 이름의 정의가 둘이면 뒤의 것이 에러다 — 테마

@@ -77,11 +77,17 @@ func readDefines(fsys fs.FS, dir string) ([]rawDefine, error) {
 // 진단은 고칠 파일을 가리킨다: 로컬 테마와 프로젝트의 정의는 그 파일의 line:col이다. 내장 · 설치한
 // 테마의 파일은 프로젝트 안에 없으므로 `balpyo.json`에 실어 테마 이름과 테마 안의 파일 · line:col을
 // 메시지에 담는다 (테마 로드 에러와 같은 표기). 그 테마들의 **경고**는 내지 않는다 — 덱 저자가 고칠 수
-// 없는 파일이고, 설치한 테마는 설치할 때 검사한다 (CheckInstalledTheme). 테마 이름을 찾지 못하는 것도
-// 진단이다 (Resolve와 같은 자리 · 같은 문장).
+// 없는 파일이고, 설치한 테마는 설치할 때 검사한다 (CheckInstalledTheme).
 //
-// 에러를 돌려주는 것은 프로젝트의 정의 파일을 읽지 못한 경우(I/O)뿐이다 — 테마 파일을 읽지 못한 것은
-// 테마 로드 에러와 같이 진단이다. 진단에 에러가 있어도 어휘는 nil이 아니다 — 정의가 된 것만 담는다.
+// 테마 자체를 읽지 못하면(없는 이름 · 깨진 매니페스트나 토큰 · 없는 부모) 빈 어휘를 돌려주고 진단은 내지
+// 않는다. 같은 체인을 Resolve가 읽어 같은 에러를 진단으로 내므로, 여기서도 내면 빌드 한 번에 같은 실수가
+// 두 번 세어진다 — 테마 로드 에러의 출처는 Resolve 하나다. 그래서 이 함수를 부르는 쪽은 Resolve도 부른다.
+//
+// 어휘는 다른 테마가 정의하는 이름도 안다 (soml.Components.WithElsewhere) — 덱이 쓴 컴포넌트를 이
+// 테마가 정의하지 않으면 파서가 그 이름을 정의하는 테마들을 말한다. 폴백은 아니다: 그 정의는 쓰지 않는다.
+//
+// 에러를 돌려주는 것은 프로젝트의 정의 파일을 읽지 못한 경우(I/O)뿐이다 — 테마의 정의 파일을 읽지 못한
+// 것은 위와 같이 Resolve의 테마 로드 진단이 된다. 진단에 에러가 있어도 어휘는 nil이 아니다 — 정의가 된 것만 담는다.
 func LoadComponents(fsys fs.FS, themeName string) (*soml.Components, soml.Diagnostics, error) {
 	if themeName == "" {
 		themeName = DefaultTheme
@@ -89,7 +95,7 @@ func LoadComponents(fsys fs.FS, themeName string) (*soml.Components, soml.Diagno
 	empty, _ := soml.NewComponents()
 	chain, err := readComponentChain(fsys, themeName)
 	if err != nil {
-		return empty, soml.Diagnostics{themeLoadDiagnostic(err)}, nil
+		return empty, nil, nil
 	}
 	project, err := readDefines(fsys, componentDir)
 	if err != nil {
@@ -120,7 +126,32 @@ func LoadComponents(fsys fs.FS, themeName string) (*soml.Components, soml.Diagno
 	// 남은 중복은 프로젝트 안의 두 파일이다 — 테마의 것은 themeComponents가 이미 걸렀다.
 	comps, dupDiags := soml.NewComponents(defs...)
 	diags = append(diags, dupDiags...)
-	return comps, diags, nil
+	return comps.WithElsewhere(themeName, componentsElsewhere(fsys, themeName)), diags, nil
+}
+
+// componentsElsewhere는 deckTheme이 아닌 테마들(내장 ∪ 프로젝트 ∪ 설치)의 컴포넌트 이름 → 그 이름을
+// 정의하는 테마들(이름순)이다. 상속으로 물려받은 이름도 그 테마의 것이다 — 그 테마를 고르면 쓸 수 있다.
+//
+// 폴백이 없으므로 이 목록은 판정에 쓰이지 않고 **진단의 문장**에만 쓰인다: 덱이 쓴 태그를 이 테마가
+// 모를 때 "모르는 태그" 대신 어느 테마가 그것을 정의하는지 말한다. 그래서 읽을 수 없는 테마(깨진
+// 매니페스트 · 이름 겹침 · 없는 부모)와 그 정의 파일의 진단은 조용히 버린다 — 고르지 않은 테마가 이
+// 빌드를 멈추면 에러가 고칠 자리에서 멀어진다.
+func componentsElsewhere(fsys fs.FS, deckTheme string) map[string][]string {
+	definedBy := map[string][]string{}
+	for _, name := range ThemeNames(fsys) {
+		if name == deckTheme {
+			continue
+		}
+		chain, err := readComponentChain(fsys, name)
+		if err != nil {
+			continue
+		}
+		defs, _, _ := themeComponents(chain)
+		for _, def := range defs {
+			definedBy[def.Name] = append(definedBy[def.Name], name)
+		}
+	}
+	return definedBy
 }
 
 // readComponentChain은 어휘에 필요한 만큼만 테마를 읽는다 — 이름 겹침 검사와 뿌리 → 잎 체인.

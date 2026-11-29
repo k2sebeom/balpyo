@@ -251,10 +251,15 @@ func TestLoadComponentsInstalledThemeDiagnostics(t *testing.T) {
 	}
 }
 
+// 읽지 못한 테마는 빈 어휘이고 진단은 없다 — 같은 체인을 읽는 Resolve가 그 에러를 한 번 낸다.
 func TestLoadComponentsUnknownTheme(t *testing.T) {
 	comps, diags := loadComponents(t, fstest.MapFS{}, "nope")
-	if len(diags) != 1 || diags[0].File != ConfigFile || !strings.Contains(diags[0].Message, `unknown theme "nope"`) {
-		t.Errorf("모르는 테마는 balpyo.json의 에러여야 한다: %v", diags)
+	if len(diags) != 0 {
+		t.Errorf("테마 로드 에러는 Resolve의 몫이다: %v", diags)
+	}
+	if _, resolved := themeDeckIn(t, fstest.MapFS{}, "nope", "<slide/>"); len(resolved) != 1 ||
+		resolved[0].File != ConfigFile || !strings.Contains(resolved[0].Message, `unknown theme "nope"`) {
+		t.Errorf("모르는 테마는 Resolve가 balpyo.json의 에러로 낸다: %v", resolved)
 	}
 	if names := comps.Names(); len(names) != 0 {
 		t.Errorf("names = %v", names)
@@ -311,5 +316,47 @@ func TestCheckInstalledThemeReportsComponentDiagnostics(t *testing.T) {
 		if !strings.HasPrefix(got[i], w) {
 			t.Errorf("진단[%d] = %q, want prefix %q", i, got[i], w)
 		}
+	}
+}
+
+// 덱의 테마가 정의하지 않는 컴포넌트를 다른 테마(로컬 · 설치 · 상속으로 물려받은 것까지)가 정의하면
+// 어휘가 그 테마들을 안다 — 파서가 "모르는 태그" 대신 무엇이 없고 어디에 있는지를 말한다. 읽을 수
+// 없는 다른 테마는 조용히 빠진다 (그 테마를 고르지 않은 빌드가 그 테마 때문에 멈추지 않는다).
+func TestLoadComponentsKnowsComponentsOfOtherThemes(t *testing.T) {
+	project := withFiles(mergeFS(standaloneLocal("corp"),
+		localTheme("corp-dark", `{"name":"corp-dark","extends":"corp"}`, "", "", nil),
+		localTheme("broken", `{"name":"broken","extends":"nowhere"}`, "", "", nil)),
+		map[string]string{
+			"themes/corp/components/step.slide":       stepDefine,
+			"themes/corp-dark/components/badge.slide": `<define name="badge" params="label"><text>{label}</text></define>`,
+			"themes/broken/components/step.slide":     stepDefine,
+			"components/note-card.slide":              `<define name="note-card"><col><slot/></col></define>`,
+		})
+	home := withFiles(installedChild("acme"), map[string]string{"themes/acme/components/step.slide": stepDefine})
+	fsys := WithInstalledThemes(project, home)
+
+	tests := []struct {
+		theme, src, want string
+	}{
+		{"minimal", `<slide><step label="a"/></slide>`,
+			`<step> is a component that theme "minimal" does not define (defined by: acme, corp, corp-dark)`},
+		{"corp", `<slide><badge label="a"/></slide>`,
+			`<badge> is a component that theme "corp" does not define (defined by: corp-dark)`},
+		{"minimal", `<slide><stepp label="a"/></slide>`, "unknown tag <stepp>"},
+	}
+	for _, tc := range tests {
+		comps, diags := loadComponents(t, fsys, tc.theme)
+		if len(diags) != 0 {
+			t.Fatalf("%s: 어휘 진단이 없어야 한다: %v", tc.theme, diags)
+		}
+		_, parsed := soml.ParseWith("slides/001.slide", tc.src, comps)
+		if len(parsed) != 1 || parsed[0].Severity != soml.SeverityError || !strings.HasPrefix(parsed[0].Message, tc.want) {
+			t.Errorf("%s: 진단 = %v, want %q", tc.theme, parsed, tc.want)
+		}
+	}
+	// 프로젝트의 컴포넌트는 어느 테마에서나 어휘다.
+	comps, _ := loadComponents(t, fsys, "minimal")
+	if _, parsed := soml.ParseWith("slides/001.slide", `<slide><note-card><text>x</text></note-card></slide>`, comps); len(parsed) != 0 {
+		t.Errorf("프로젝트 컴포넌트가 진단을 냈다: %v", parsed)
 	}
 }

@@ -10,6 +10,7 @@
 ├── slides/*.slide       # 입력
 ├── assets/*             # 입력 (그림 — 05_image부터)
 ├── themes/<이름>/       # 입력 (프로젝트 로컬 테마 — 15_local_theme부터)
+├── components/*.slide   # 입력 (프로젝트 컴포넌트 정의 — 24_components부터)
 └── golden/              # 구조 기록 (사람이 커밋한다) — 이 두 종뿐이다
     ├── layout.txt       #   컴포넌트 트리 (rect 없이 — 폰트가 달라도 움직이지 않는다)
     └── diagnostics.txt  #   경고가 있을 때만

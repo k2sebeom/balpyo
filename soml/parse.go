@@ -1094,6 +1094,12 @@ func (p *parser) checkKnown(elem *Element, parent *Element) {
 	if _, known := p.spec(elem.Name); known {
 		return
 	}
+	// 다른 테마의 컴포넌트는 자리와 무관하게 같은 문장이다 — 고칠 것은 이 자리가 아니라 테마의 선택이다.
+	if themes, ok := p.comps.definedElsewhere(elem.Name); ok && p.root != DefineElement {
+		p.errorf(elem.NameSpan, "<%s> is a component that theme %q does not define (defined by: %s)",
+			elem.Name, p.comps.theme, strings.Join(themes, ", "))
+		return
+	}
 	where, allowed := p.allowedHere(parent)
 	if len(allowed) == 0 {
 		// 태그가 올 수 없는 자리다 — 어떤 태그 이름을 권해도 다음 진단이 될 뿐이다.

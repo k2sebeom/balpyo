@@ -207,6 +207,47 @@ func TestParseWithoutComponentsRejectsThem(t *testing.T) {
 	assertDiags(t, diags, []string{"1:9 unknown tag <step>"}, SeverityError)
 }
 
+// 다른 테마가 정의하는 이름은 "모르는 태그"가 아니라 이 테마에 없다는 에러다 — 어느 자리에 놓였든,
+// 어휘가 비었든. 아무도 정의하지 않는 이름은 지금처럼 모르는 태그다.
+func TestParseWithComponentDefinedElsewhere(t *testing.T) {
+	elsewhere := map[string][]string{"step": {"corp-base", "corp-light"}}
+	tests := []struct {
+		name  string
+		comps *Components
+		src   string
+		want  []string
+	}{
+		{"빈 어휘", (*Components)(nil).WithElsewhere("minimal", elsewhere), `<slide><step icon="a" label="b"/></slide>`,
+			[]string{`1:9 <step> is a component that theme "minimal" does not define (defined by: corp-base, corp-light)`}},
+		{"글자만 담는 자리", (*Components)(nil).WithElsewhere("minimal", elsewhere), `<slide><text><step/></text></slide>`,
+			[]string{`1:15 <step> is a component that theme "minimal" does not define (defined by: corp-base, corp-light)`}},
+		{"다른 컴포넌트가 있는 어휘", testComponents(t).WithElsewhere("corp", map[string][]string{"badge": {"other"}}),
+			`<slide><row><badge/></row></slide>`,
+			[]string{`1:14 <badge> is a component that theme "corp" does not define (defined by: other)`}},
+		{"아무도 정의하지 않는 이름", (*Components)(nil).WithElsewhere("minimal", elsewhere), `<slide><stpe/></slide>`,
+			[]string{"1:9 unknown tag <stpe>"}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			_, diags := ParseWith("slides/001.slide", tc.src, tc.comps)
+			assertDiags(t, diags, tc.want, SeverityError)
+		})
+	}
+}
+
+// 다른 테마의 이름을 단 어휘도 자기 정의는 그대로다 — 이 어휘의 이름이 다른 곳에도 있다는 사실은
+// 판정을 바꾸지 않는다.
+func TestWithElsewhereKeepsTheVocabulary(t *testing.T) {
+	comps := testComponents(t).WithElsewhere("corp", map[string][]string{"step": {"other"}})
+	_, diags := ParseWith("slides/001.slide", `<slide><step icon="a" label="b"/></slide>`, comps)
+	if len(diags) != 0 {
+		t.Errorf("자기 어휘의 이름이 진단을 냈다: %v", diags)
+	}
+	if got := strings.Join(comps.Names(), ","); got != "marker,step,steps" {
+		t.Errorf("Names = %s", got)
+	}
+}
+
 func TestNewComponentsDuplicate(t *testing.T) {
 	a := mustComponent(t, "themes/a/components/step.slide", `<define name="step"><col/></define>`)
 	b := mustComponent(t, "themes/b/components/step.slide", `<define name="step"><row/></define>`)

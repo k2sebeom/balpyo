@@ -1,0 +1,11 @@
+<!-- 3단 step — 원고에는 단계의 의미(아이콘 · 라벨 · 설명)만 남고 도형과 그림의 짜임은 테마가 안다. -->
+<slide id="steps">
+  <h2>How a deck ships</h2>
+  <steps>
+    <step icon="check" label="Write">Author slides in <strong>SOML</strong></step>
+    <step icon="arrow" label="Measure">The browser lays them out</step>
+    <step icon="check" label="Bake">PPTX gets the measured rects</step>
+  </steps>
+  <callout tone="surface">Every expanded node is an ordinary shape, picture or text box.</callout>
+  <note>The three steps expand before measuring.</note>
+</slide>
